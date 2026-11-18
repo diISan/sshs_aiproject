@@ -7,9 +7,9 @@
 
 출력 (--out 폴더)
   kbo_events_YYYY.csv         타석 단위 이벤트 표 (Retrosheet event file을 표로 펼친 형태)
-  YYYY<팀>.EVK               Retrosheet .EVN/.EVA 형식을 흉내 낸 텍스트 이벤트 파일 (홈팀별)
   re24_YYYY.csv               24개 주자·아웃 상황별 기대 득점표
-  game_check_YYYY.csv         투구 기록으로 다시 합산한 득점과 공식 경기 기록의 대조표
+  (선택) evk/YYYY<팀>.EVK     --evk를 주면 Retrosheet 이벤트 파일 꼴의 텍스트 파일을 홈팀별로 쓴다
+  최종 점수가 공식 게임로그와 맞는 경기 수는 화면에만 출력하고, --check-out을 주면 대조표를 파일로 남긴다
 
 사용법
   pip install pandas pyarrow
@@ -176,7 +176,7 @@ def fetch(data_dir: Path, years):
             urllib.request.urlretrieve(HF + name + "?download=true", data_dir / name)
 
 
-def build(data_dir: Path, out: Path, years, gamelog: Path, evn: bool):
+def build(data_dir: Path, out: Path, years, gamelog: Path, evn: bool, check_out=None):
     out.mkdir(parents=True, exist_ok=True)
     for y in years:
         p = data_dir / f"kbo_pbp_{y}.parquet"
@@ -192,7 +192,9 @@ def build(data_dir: Path, out: Path, years, gamelog: Path, evn: bool):
         msg = f"{y}: 타석 {int(ev['is_pa'].sum()):,}개, 경기 {ev['game_pk'].nunique()}개"
         if gamelog and gamelog.exists():
             chk = check_against_gamelog(ev, gamelog)
-            chk.to_csv(out / f"game_check_{y}.csv", index=False, encoding="utf-8-sig")
+            if check_out:
+                Path(check_out).mkdir(parents=True, exist_ok=True)
+                chk.to_csv(Path(check_out) / f"game_check_{y}.csv", index=False, encoding="utf-8-sig")
             msg += f", 공식 점수와 일치 {int(chk['match'].sum())}/{len(chk)}"
         print(msg)
 
@@ -207,7 +209,8 @@ def main():
     b = sub.choices["build"]
     b.add_argument("--out", default="data/processed/kbo/pbp")
     b.add_argument("--gamelog", default="data/processed/kbo/kbo_gamelogs_2010_2026.csv")
-    b.add_argument("--no-evn", action="store_true", help="텍스트 이벤트 파일을 쓰지 않음")
+    b.add_argument("--evk", action="store_true", help="Retrosheet 이벤트 파일 꼴의 텍스트 파일도 쓴다")
+    b.add_argument("--check-out", default=None, help="공식 점수 대조표를 남길 폴더")
     args = ap.parse_args()
 
     years = [int(v) for v in args.years.split(",")]
@@ -215,7 +218,7 @@ def main():
     if args.cmd == "fetch":
         fetch(data_dir, years)
     else:
-        build(data_dir, Path(args.out), years, Path(args.gamelog), not args.no_evn)
+        build(data_dir, Path(args.out), years, Path(args.gamelog), args.evk, args.check_out)
 
 
 if __name__ == "__main__":
