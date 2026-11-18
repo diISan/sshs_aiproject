@@ -1,0 +1,11 @@
+# 원본·가공 데이터는 저장소에 올리지 않는다 (data/README.md 참고)
+data/raw/**
+!data/raw/**/
+!data/raw/**/.gitkeep
+data/processed/**
+!data/processed/**/
+!data/processed/**/.gitkeep
+
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
