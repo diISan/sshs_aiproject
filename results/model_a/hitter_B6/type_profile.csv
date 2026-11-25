@@ -1,0 +1,7 @@
+﻿type,path,b6_so_pct,b6_bb_pct,b6_single_pct,b6_xbh_pct,b6_hr_pct,b6_sb_att_pct,n,KBO_share,max_prob_median,description
+0,0.0,0.449,0.772,0.34,0.708,0.731,0.335,583,0.31,0.414,"high: b6_bb, b6_xbh, b6_hr / low: b6_single, b6_sb_att"
+1,0.1,0.772,0.488,0.268,0.676,0.647,0.753,570,0.288,0.437,"high: b6_so, b6_xbh, b6_sb_att / low: b6_single"
+2,0.2,0.767,0.811,0.172,0.259,0.831,0.308,535,0.292,0.447,"high: b6_so, b6_bb, b6_hr / low: b6_single, b6_xbh, b6_sb_att"
+3,0.3,0.669,0.73,0.318,0.246,0.368,0.455,490,0.273,0.408,"high: b6_so, b6_bb / low: b6_single, b6_xbh"
+4,0.4,0.71,0.287,0.373,0.405,0.722,0.231,479,0.313,0.412,"high: b6_so, b6_hr / low: b6_bb, b6_sb_att"
+5,1,0.332,0.379,0.716,0.535,0.338,0.584,2612,0.305,0.765,"high: b6_single / low: b6_so, b6_hr"

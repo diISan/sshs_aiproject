@@ -11,10 +11,13 @@ __VIEWSTATE를 담은 POST 요청을 보내야 하며, 정규시즌(시리즈 0)
 
 세부(Detail) 페이지는 이 방식으로 요청하면 빈 표가 와서 받지 않는다.
 2026년 11월 확인 기준으로 2019년 HitterBasic/Basic2는 KBO 사이트에서 팀별로 걸러도 빈 표가 온다.
+2026-11-18 수집분의 2026 시즌 페이지에는 다른 시즌 페이지가 섞여 있었다(docs/features.md 검증 1). 다시 받을 때는
+응답의 선택된 시즌과 페이지 사이의 선수 중복을 확인해, 어긋나면 멈춘다.
 
 사용법
   pip install requests beautifulsoup4 lxml pandas
   python kbo_records.py fetch --start 2010 --end 2026 --raw data/raw/pro/kbo/records/kbo_records_raw_2010_2026.json
+  python kbo_records.py fetch --start 2026 --end 2026 --raw data/raw/pro/kbo/records/kbo_records_raw_2010_2026.json   # 2026만 다시 받아 바꿔 넣기
   python kbo_records.py build --raw data/raw/pro/kbo/records/kbo_records_raw_2010_2026.json --out-dir data/processed/kbo
 """
 import argparse
@@ -71,15 +74,23 @@ def fetch_page(page, season):
     })
 
     head, rows, prev = None, [], None
+    seen = set()
     for p in range(1, 200):
         form[P + "hfPage"] = str(p)
-        _, h, r = parse_table(s.post(url, data=form, timeout=20).text)
+        soup, h, r = parse_table(s.post(url, data=form, timeout=20).text)
+        # 2026-11 수집에서 2026 시즌 요청에 다른 시즌 페이지가 돌아온 적이 있어, 응답에 선택된 시즌을 확인한다.
+        sel = soup.select_one(f'select[name="{P}ddlSeason$ddlSeason"] option[selected]')
+        if sel is not None and sel.get("value") != str(season):
+            raise RuntimeError(f"{page} {season}: 응답의 시즌이 {sel.get('value')}이다")
         if not r or (len(r) == 1 and len(r[0]) < 4):
             break
         key = tuple(x[0] for x in r)
         if key == prev:  # 마지막 페이지를 넘기면 같은 페이지가 반복된다
             break
         prev, head = key, h
+        if page != "Defense/Basic" and seen & set(key):
+            raise RuntimeError(f"{page} {season} {p}쪽: 앞 페이지와 같은 선수가 다시 나왔다")
+        seen |= set(key)
         rows.extend(r)
     return {"head": ["P_ID"] + (head or []), "rows": rows}
 
@@ -172,6 +183,11 @@ def main():
 
     if args.cmd == "fetch":
         raw = fetch(args.start, args.end)
+        # 원본 파일이 이미 있으면 받은 시즌의 표만 바꿔 넣는다(예: 2026만 다시 받기).
+        if Path(args.raw).exists():
+            old = json.loads(Path(args.raw).read_text(encoding="utf-8"))
+            old["tables"].update(raw["tables"])
+            raw = {**old, "tables": old["tables"]}
         Path(args.raw).parent.mkdir(parents=True, exist_ok=True)
         Path(args.raw).write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
     else:

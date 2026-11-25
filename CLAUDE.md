@@ -16,11 +16,13 @@
 docs/plan/      계획서 v1(프로 리그안, 11-04), v2(야구부 수정안, 11-11)
 docs/devlog/    개발로그 양식과 분담 기록
 docs/survey/    설문 문항과 프로 지표 대응표
-docs/features.md  정리된 피처 표의 정의, 보정 방법, 남은 검증
+docs/features.md  정리된 피처 표의 정의, 보정 방법, 검증 결과
+docs/model_a.md   모델 A 입력 버전, 방법, 선택 규칙, 결과
 data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외)
-scripts/data/   수집·가공 스크립트, build_features.py
+scripts/data/   수집·가공 스크립트, build_features.py, check_features.py(피처 검증)
+scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py
 notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06 이찬율, 07 공통)
-results/        그림·표. baseline_6features/는 비교 기준으로 남긴 6개 피처 결과
+results/        그림·표. model_a/는 버전별 모델 A 결과, feature_checks/는 피처 검증, baseline_6features/는 이전 기준선
 archive/        방향 전환 전 산출물(이찬율의 NBA 모델 A), 모델 A 4유형 시험판
 ```
 

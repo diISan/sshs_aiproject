@@ -1,0 +1,87 @@
+{
+ "group": "hitter",
+ "version": "F",
+ "axes": [
+  "so_pct",
+  "ubb_pct",
+  "ibb_pct",
+  "hbp_pct",
+  "single_pct",
+  "double_pct",
+  "triple_pct",
+  "hr_pct",
+  "sh_pct",
+  "sf_pct",
+  "gdp_pct",
+  "babip_pct",
+  "sb_att_pct",
+  "sb_succ_pct",
+  "pitches_pa_pct",
+  "swing_pct",
+  "whiff_pct",
+  "foul_swing_pct",
+  "called_take_pct",
+  "first_swing_pct",
+  "first_strike_seen_pct",
+  "three_ball_pct",
+  "two_strike_foul_pct",
+  "bunt_att_pct",
+  "gdp_opp_rate_pct",
+  "xbt_pct"
+ ],
+ "n": 4025,
+ "counts": {
+  "before_dropna": {
+   "KBO": 1691,
+   "MLB": 3688
+  },
+  "used": {
+   "KBO": 337,
+   "MLB": 3688
+  }
+ },
+ "pca_d": 12,
+ "root_pick": {
+  "space": "raw",
+  "k": 2,
+  "silhouette": 0.11883410637340182,
+  "null_silhouette": 0.029835144524951784,
+  "null_sd": 0.00022694049752343016,
+  "gap": 0.08899896184845003,
+  "boot_ARI": 0.8933651776705586,
+  "season_ARI": 0.8908274555709171
+ },
+ "n_types": 5,
+ "leaves": [
+  "0.0",
+  "0.1",
+  "1.0",
+  "1.1",
+  "1.2"
+ ],
+ "type_sizes": [
+  1037,
+  992,
+  709,
+  708,
+  579
+ ],
+ "persistence": {
+  "pairs": 2531,
+  "same_type": 0.6492,
+  "chance": 0.2098,
+  "kappa": 0.556
+ },
+ "prob_argmax_agrees_with_path": 0.8855,
+ "config": {
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "n_boot": 50,
+  "n_null": 3,
+  "jobs": 4
+ },
+ "seconds": 143
+}

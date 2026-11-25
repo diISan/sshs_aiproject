@@ -14,3 +14,6 @@ data/raw/school/**
 .DS_Store
 __pycache__/
 .ipynb_checkpoints/
+
+# 모델 A 오토인코더 캐시 (scripts/models/model_a.py)
+results/model_a/_cache/

@@ -1,0 +1,24 @@
+[hitter F] 4025행, 축 26개, {'KBO': 337, 'MLB': 3688}
+  기저: PCA 차원 12
+ d  PCA_val_R2  AE_val_R2
+ 1       0.180      0.180
+ 2       0.319      0.317
+ 3       0.435      0.435
+ 4       0.517      0.520
+ 5       0.576      0.581
+ 6       0.624      0.630
+ 8       0.706      0.706
+10       0.781      0.783
+12       0.851      0.852
+16       0.945      0.943
+  선택: {'space': 'raw', 'k': 2, 'gap': 0.08899896184845003, 'boot_ARI': 0.8933651776705586, 'season_ARI': 0.8908274555709171} (93s)
+path    n  depth best_space  best_k  best_gap  best_boot_ARI  best_season_ARI        decision   gap  boot_ARI  season_ARI           sizes
+root 4025      0        raw     2.0     0.089          0.893            0.891 split: raw, k=2 0.089     0.893       0.891    [2029, 1996]
+   0 2029      1        raw     2.0     0.067          0.927            0.850 split: raw, k=2 0.067     0.927       0.850     [1037, 992]
+ 0.0 1037      2        NaN     NaN       NaN            NaN              NaN stop: max depth   NaN       NaN         NaN             NaN
+ 0.1  992      2        NaN     NaN       NaN            NaN              NaN stop: max depth   NaN       NaN         NaN             NaN
+   1 1996      1        raw     2.0     0.072          0.768            0.628 split: raw, k=3 0.066     0.849       0.877 [709, 708, 579]
+ 1.0  709      2        NaN     NaN       NaN            NaN              NaN stop: max depth   NaN       NaN         NaN             NaN
+ 1.1  708      2        NaN     NaN       NaN            NaN              NaN stop: max depth   NaN       NaN         NaN             NaN
+ 1.2  579      2        NaN     NaN       NaN            NaN              NaN stop: max depth   NaN       NaN         NaN             NaN
+  유형 5개 [1037, 992, 709, 708, 579], 유지율 {'pairs': 2531, 'same_type': 0.6492, 'chance': 0.2098, 'kappa': 0.556}, 143s

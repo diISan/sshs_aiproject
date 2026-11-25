@@ -183,14 +183,25 @@ def park_factors(g, events, window):
     return pf
 
 
+MIN_PARK_GAMES = 20
+
+
 def shrink(pf):
-    """로그 비율의 표집 분산(포아송 근사)과 구장 간 실제 분산을 나눠 축소 계수를 정한다(적률 추정)."""
+    """로그 비율의 표집 분산(포아송 근사)과 구장 간 실제 분산을 나눠 축소 계수를 정한다(적률 추정).
+
+    구장 간 분산은 한 시즌에 20경기 이상 열린 구장만으로 추정하고, 관측 분산과 표집 분산을 같은 가중치(홈 표본)로 평균한다.
+    2026-11-25 이전 판은 표집 분산을 가중치 없이 평균해, 한두 경기만 열린 특별 경기 구장의 큰 표집 분산 때문에
+    MLB 홈런·단타·2루타·볼넷 등의 구장 간 분산이 0으로 추정되고 파크팩터가 모두 1이 되었다.
+    """
     pf = pf.copy()
     pf["log_r"] = np.log(pf["ratio"].clip(lower=1e-3))
     pf["v"] = 1 / pf["c_home"].clip(lower=1) + 1 / pf["c_road"].clip(lower=1)
     out = []
     for (lg, ev), g in pf.groupby(["league", "event"]):
-        tau2 = max(0.0, np.average((g["log_r"] - np.average(g["log_r"], weights=g["n_home"])) ** 2, weights=g["n_home"]) - g["v"].mean())
+        e = g[g["games"] >= MIN_PARK_GAMES]
+        w = e["n_home"]
+        mu = np.average(e["log_r"], weights=w)
+        tau2 = max(0.0, np.average((e["log_r"] - mu) ** 2, weights=w) - np.average(e["v"], weights=w))
         g = g.assign(tau2=tau2, B=tau2 / (tau2 + g["v"]))
         g["pf"] = np.exp(g["B"] * g["log_r"])
         out.append(g)

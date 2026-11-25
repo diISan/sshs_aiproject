@@ -1,0 +1,3 @@
+﻿type,path,so_pct,ubb_pct,ibb_pct,hbp_pct,single_pct,double_pct,triple_pct,hr_pct,sh_pct,sf_pct,gdp_pct,babip_pct,sb_att_pct,sb_succ_pct,n,KBO_share,max_prob_median,description
+0,0,0.6,0.599,0.565,0.534,0.333,0.495,0.399,0.672,0.394,0.536,0.532,0.414,0.375,0.479,2776,0.292,0.629,high: hr / low: single
+1,1,0.394,0.394,0.433,0.467,0.691,0.511,0.618,0.314,0.623,0.465,0.469,0.601,0.645,0.529,2493,0.309,0.629,high: single / low: hr

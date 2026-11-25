@@ -1,0 +1,9 @@
+﻿path,n,depth,best_space,best_k,best_gap,best_boot_ARI,best_season_ARI,decision,gap,boot_ARI,season_ARI,sizes
+root,6525,0,ae2,2.0,0.139,0.997,0.185,"split: raw, k=2",0.067,0.973,0.944,"[3648, 2877]"
+0,3648,1,raw,2.0,0.05,0.915,0.826,"split: raw, k=2",0.05,0.915,0.826,"[2080, 1568]"
+0.0,2080,2,,,,,,stop: max depth,,,,
+0.1,1568,2,,,,,,stop: max depth,,,,
+1,2877,1,ae3,2.0,0.065,0.933,0.633,"split: raw, k=3",0.003,0.903,0.858,"[1223, 858, 796]"
+1.0,1223,2,,,,,,stop: max depth,,,,
+1.1,858,2,,,,,,stop: max depth,,,,
+1.2,796,2,,,,,,stop: max depth,,,,

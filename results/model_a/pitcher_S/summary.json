@@ -1,0 +1,71 @@
+{
+ "group": "pitcher",
+ "version": "S",
+ "axes": [
+  "so_pct",
+  "ubb_pct",
+  "ibb_pct",
+  "hbp_pct",
+  "single_pct",
+  "xbh_pct",
+  "hr_pct",
+  "babip_pct",
+  "wp_pct",
+  "bk_pct",
+  "ip_per_g_pct",
+  "gs_share_pct"
+ ],
+ "n": 6525,
+ "counts": {
+  "before_dropna": {
+   "KBO": 2042,
+   "MLB": 4483
+  },
+  "used": {
+   "KBO": 2042,
+   "MLB": 4483
+  }
+ },
+ "pca_d": 8,
+ "root_pick": {
+  "space": "ae2",
+  "k": 2,
+  "silhouette": 0.5166280873655621,
+  "null_silhouette": 0.34957568246066556,
+  "null_sd": 0.020708224476327267,
+  "gap": 0.16705240490489653,
+  "boot_ARI": 0.996963031338998,
+  "season_ARI": 0.8662331643255596
+ },
+ "n_types": 4,
+ "leaves": [
+  "0.0",
+  "0.1",
+  "1.0",
+  "1.1"
+ ],
+ "type_sizes": [
+  1739,
+  1618,
+  1660,
+  1508
+ ],
+ "persistence": {
+  "pairs": 3773,
+  "same_type": 0.5489,
+  "chance": 0.2507,
+  "kappa": 0.398
+ },
+ "prob_argmax_agrees_with_path": 0.9983,
+ "config": {
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "n_boot": 50,
+  "n_null": 3,
+  "jobs": 4
+ },
+ "seconds": 176
+}

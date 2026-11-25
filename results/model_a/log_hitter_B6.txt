@@ -1,0 +1,19 @@
+[hitter B6] 5269행, 축 6개, {'KBO': 1581, 'MLB': 3688}
+  기저: PCA 차원 4
+ d  PCA_val_R2  AE_val_R2
+ 1       0.348      0.373
+ 2       0.533      0.527
+ 3       0.696      0.756
+ 4       0.838      0.862
+ 5       0.940      0.944
+  선택: {'space': 'raw', 'k': 2, 'gap': 0.09603355260557477, 'boot_ARI': 0.965364435908845, 'season_ARI': 0.9609059903545835} (77s)
+path    n  depth best_space  best_k  best_gap  best_boot_ARI  best_season_ARI                      decision   gap  boot_ARI  season_ARI                     sizes
+root 5269      0        ae3     4.0     0.146          0.990            0.587               split: raw, k=2 0.096     0.965       0.961              [2657, 2612]
+   0 2657      1        ae3     2.0     0.031          0.966            0.459               split: raw, k=5 0.027     0.822       0.777 [583, 570, 535, 490, 479]
+ 0.0  583      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN                       NaN
+ 0.1  570      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN                       NaN
+ 0.2  535      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN                       NaN
+ 0.3  490      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN                       NaN
+ 0.4  479      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN                       NaN
+   1 2612      1        ae2     2.0     0.051          0.967            0.410 stop: no admissible candidate   NaN       NaN         NaN                       NaN
+  유형 6개 [583, 570, 535, 490, 479, 2612], 유지율 {'pairs': 3363, 'same_type': 0.5971, 'chance': 0.2969, 'kappa': 0.4269}, 139s

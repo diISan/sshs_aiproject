@@ -1,0 +1,4 @@
+﻿path,n,depth,best_space,best_k,best_gap,best_boot_ARI,best_season_ARI,decision,gap,boot_ARI,season_ARI,sizes
+root,5269,0,raw,2,0.065,0.926,0.835,"split: raw, k=2",0.065,0.926,0.835,"[2776, 2493]"
+0,2776,1,raw,3,0.03,0.546,0.328,stop: no admissible candidate,,,,
+1,2493,1,raw,2,0.028,0.858,0.674,stop: no admissible candidate,,,,
