@@ -42,6 +42,10 @@
 - Retrosheet 시즌별 CSV 7개 파일 중 plays, gameinfo, teamstats만 남겼다. `plays.csv`에는 플레이 전후 주자(`br1_pre`~`br3_post`)와 아웃 수가 있어 진루 규칙 추정에 바로 쓸 수 있다. 정규시즌 외에 올스타·포스트시즌 경기도 들어 있으므로 `gameinfo.csv`의 `gametype == "regular"`로 거른다(2025년 정규시즌 2,430경기).
 - Retrosheet 자료를 쓸 때는 Retrosheet가 요구하는 출처 문구를 보고서에 넣는다.
 
+## 정리된 피처 표 (`data/processed/features/`)
+
+`python scripts/data/build_features.py`로 위 가공 결과에서 선수-시즌 피처 표를 만든다. 파크팩터와 리그·시즌 대비 보정이 모두 들어가며, 모델은 이 표만 읽는다. 피처 정의, 보정 방법, 남은 검증은 `docs/features.md`에 정리했다.
+
 ## 야구부 데이터 취급
 
 - 설문은 참여 동의를 받고, 이름 대신 익명 코드를 쓴다.

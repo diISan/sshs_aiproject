@@ -1,0 +1,3 @@
+﻿type,p_k,p_control,p_hr_supp,p_stamina,n,KBO_share,max_prob_median,description
+0,0.39,0.6,0.39,0.69,3700,0.33,0.8,높음: stamina
+1,0.64,0.38,0.64,0.26,2936,0.32,0.79,낮음: stamina
