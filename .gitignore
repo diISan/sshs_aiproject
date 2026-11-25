@@ -1,10 +1,15 @@
-# 원본·가공 데이터는 저장소에 올리지 않는다 (data/README.md 참고)
-data/raw/**
-!data/raw/**/
-!data/raw/**/.gitkeep
-data/processed/**
-!data/processed/**/
-!data/processed/**/.gitkeep
+# 데이터는 가공 결과와 KBO 원본만 저장소에 올린다 (data/README.md의 '저장소에 올리는 데이터' 참고).
+# MLB 원본은 스크립트로 다시 받을 수 있고 용량이 커서(약 1.4GB) 제외한다.
+data/raw/pro/mlb/**
+!data/raw/pro/mlb/**/
+!data/raw/pro/mlb/**/.gitkeep
+
+# 야구부 원본(설문 응답, 이름-익명 코드 대응표, 기록지)은 팀원만 보관한다.
+data/raw/school/**
+!data/raw/school/.gitkeep
+
+# 빌드 중간 캐시
+*.pkl
 
 .DS_Store
 __pycache__/

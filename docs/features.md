@@ -1,6 +1,6 @@
 # 선수-시즌 피처 표
 
-`scripts/data/build_features.py`가 만드는 정리된 피처 표의 정의와 처리 방식을 적는다. 모델 A·B와 시뮬레이터는 이 표만 읽는다. 표 자체는 `data/processed/features/`에 생기며 `.gitignore`로 저장소에는 올리지 않는다.
+`scripts/data/build_features.py`가 만드는 정리된 피처 표의 정의와 처리 방식을 적는다. 모델 A·B와 시뮬레이터는 이 표만 읽는다. 표는 `data/processed/features/`에 생기며 저장소에 함께 올린다. 다시 만들려면 MLB 원본(`data/raw/pro/mlb/`, 저장소 제외)을 `scripts/data/fetch_mlb.py`로 먼저 받아야 한다.
 
 ```
 python scripts/data/build_features.py
