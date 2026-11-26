@@ -221,7 +221,7 @@ def outcomes(df, W, group):
                     res[name] = np.array([num[lab == j].sum() / max(den[lab == j].sum(), 1) for j in range(W.shape[1])])
             t = pd.DataFrame(res)
             if group == 'hitter':
-                t.insert(6, 'out_in_play', 1 - t[['K', 'BB_HBP', '1B', '2B', '3B', 'HR']].sum(1))
+                t.insert(6, 'out_in_play', 1 - t[['K', 'BB_HBP', '1B', '2B', '3B', 'HR']].sum(axis=1))
             t.insert(0, 'archetype', range(W.shape[1]))
             t.insert(0, 'estimate', how)
             t.insert(0, 'league', lg)

@@ -19,6 +19,7 @@ docs/survey/    설문 문항과 프로 지표 대응표
 docs/features.md  정리된 피처 표의 정의, 보정 방법, 남은 검증
 data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외)
 scripts/data/   수집·가공 스크립트, build_features.py
+scripts/model/  DeepAA 선수 유형 모델(기존 모델 A와 별도, 결과는 results/deepaa/)
 notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06 이찬율, 07 공통)
 results/        그림·표. baseline_6features/는 비교 기준으로 남긴 6개 피처 결과
 archive/        방향 전환 전 산출물(이찬율의 NBA 모델 A), 모델 A 4유형 시험판
