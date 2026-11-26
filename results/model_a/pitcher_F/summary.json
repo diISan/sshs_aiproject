@@ -24,14 +24,14 @@
   "putaway_pct",
   "gdp_opp_rate_pct"
  ],
- "n": 4909,
+ "n": 5049,
  "counts": {
   "before_dropna": {
-   "KBO": 2042,
+   "KBO": 2184,
    "MLB": 4483
   },
   "used": {
-   "KBO": 426,
+   "KBO": 566,
    "MLB": 4483
   }
  },
@@ -39,12 +39,12 @@
  "root_pick": {
   "space": "ae3",
   "k": 2,
-  "silhouette": 0.5039258758598881,
-  "null_silhouette": 0.24181107657693435,
-  "null_sd": 0.020825077024024113,
-  "gap": 0.2621147992829538,
-  "boot_ARI": 0.9982569062665274,
-  "season_ARI": 0.9069161789500019
+  "silhouette": 0.4977853465947555,
+  "null_silhouette": 0.2439704404401828,
+  "null_sd": 0.008074490229639,
+  "gap": 0.2538149061545727,
+  "boot_ARI": 0.9979886097247204,
+  "season_ARI": 0.9018955117483717
  },
  "n_types": 5,
  "leaves": [
@@ -55,19 +55,19 @@
   "1.1"
  ],
  "type_sizes": [
-  954,
-  897,
-  785,
-  1220,
-  1053
+  1018,
+  892,
+  798,
+  1241,
+  1100
  ],
  "persistence": {
-  "pairs": 2771,
-  "same_type": 0.5789,
-  "chance": 0.2045,
-  "kappa": 0.4706
+  "pairs": 2852,
+  "same_type": 0.5803,
+  "chance": 0.2047,
+  "kappa": 0.4723
  },
- "prob_argmax_agrees_with_path": 0.9965,
+ "prob_argmax_agrees_with_path": 0.9974,
  "config": {
   "seeds": [
    0,
@@ -76,7 +76,7 @@
   ],
   "n_boot": 50,
   "n_null": 3,
-  "jobs": 4
+  "jobs": 2
  },
- "seconds": 151
+ "seconds": 284
 }

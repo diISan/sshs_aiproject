@@ -41,8 +41,8 @@ CACHE = OUT / "_cache"
 SEED = 0
 warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
 
-# KBO 2026 기록실 시즌 표는 다른 시즌의 행이 섞여 들어와 있어(docs/features.md 검증 1) 다시 받을 때까지 뺀다.
-EXCLUDE = {("KBO", 2026)}
+# 모델에서 뺄 리그·시즌. KBO 2026 기록실 표는 11/26에 다시 받아 정상이 되었으므로 지금은 비어 있다(docs/features.md 검증 1).
+EXCLUDE = set()
 
 H_S = ["so", "ubb", "ibb", "hbp", "single", "double", "triple", "hr", "sh", "sf", "gdp", "babip", "sb_att", "sb_succ"]
 H_F = H_S + ["pitches_pa", "swing", "whiff", "foul_swing", "called_take", "first_swing", "first_strike_seen", "three_ball",

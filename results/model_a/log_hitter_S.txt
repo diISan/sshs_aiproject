@@ -1,18 +1,20 @@
-[hitter S] 5269행, 축 14개, {'KBO': 1581, 'MLB': 3688}
+[hitter S] 5380행, 축 14개, {'KBO': 1692, 'MLB': 3688}
   기저: PCA 차원 10
  d  PCA_val_R2  AE_val_R2
- 1       0.185      0.206
- 2       0.306      0.315
- 3       0.422      0.437
- 4       0.505      0.525
- 5       0.576      0.612
- 6       0.650      0.668
- 8       0.780      0.799
-10       0.888      0.900
-12       0.968      0.972
-  선택: {'space': 'raw', 'k': 2, 'gap': 0.0650008234610977, 'boot_ARI': 0.9258667666903935, 'season_ARI': 0.8350630247949247} (114s)
+ 1       0.186      0.215
+ 2       0.314      0.325
+ 3       0.422      0.442
+ 4       0.504      0.516
+ 5       0.579      0.607
+ 6       0.654      0.673
+ 8       0.777      0.799
+10       0.885      0.897
+12       0.968      0.971
+  선택: {'space': 'raw', 'k': 2, 'gap': 0.06350964749015173, 'boot_ARI': 0.9170054412931954, 'season_ARI': 0.7966324814493126} (207s)
 path    n  depth best_space  best_k  best_gap  best_boot_ARI  best_season_ARI                      decision   gap  boot_ARI  season_ARI        sizes
-root 5269      0        raw       2     0.065          0.926            0.835               split: raw, k=2 0.065     0.926       0.835 [2776, 2493]
-   0 2776      1        raw       3     0.030          0.546            0.328 stop: no admissible candidate   NaN       NaN         NaN          NaN
-   1 2493      1        raw       2     0.028          0.858            0.674 stop: no admissible candidate   NaN       NaN         NaN          NaN
-  유형 2개 [2776, 2493], 유지율 {'pairs': 3363, 'same_type': 0.8011, 'chance': 0.5014, 'kappa': 0.601}, 172s
+root 5380      0        raw     2.0     0.064          0.917            0.797               split: raw, k=2 0.064     0.917       0.797 [2832, 2548]
+   0 2832      1        raw     3.0     0.029          0.602            0.411 stop: no admissible candidate   NaN       NaN         NaN          NaN
+   1 2548      1        raw     3.0     0.029          0.568            0.258               split: raw, k=2 0.028     0.815       0.703 [1283, 1265]
+ 1.0 1283      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN          NaN
+ 1.1 1265      2        NaN     NaN       NaN            NaN              NaN               stop: max depth   NaN       NaN         NaN          NaN
+  유형 3개 [2832, 1283, 1265], 유지율 {'pairs': 3441, 'same_type': 0.714, 'chance': 0.3892, 'kappa': 0.5318}, 301s
