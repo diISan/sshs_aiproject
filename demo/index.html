@@ -29,8 +29,7 @@
 
     <div class="person">
       <section class="survey-col" aria-labelledby="survey-title">
-        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" aria-hidden="true"><span>나쁨</span><i></i><span>좋음</span></p></div>
-        <p class="role" id="member-role"></p>
+        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" id="survey-key"></p></div>
         <table class="grid survey" id="survey">
           <thead>
             <tr><th scope="col">문항</th><th scope="col" class="num">자기평가</th><th scope="col" class="num">동료 1</th><th scope="col" class="num">동료 2</th><th scope="col" class="num">평균</th></tr>
@@ -41,7 +40,6 @@
           <p class="editor-head" id="editor-head"></p>
           <div class="score-btns" role="radiogroup" id="score-btns" aria-labelledby="editor-head"></div>
           <ol class="anchors" id="anchors"></ol>
-          <p class="hint" id="hint"></p>
         </div>
       </section>
 
@@ -69,7 +67,6 @@
                 <button type="button" role="radio" data-league="MLB" aria-checked="false" tabindex="-1">MLB</button>
               </div>
             </div>
-            <p class="block-note">같은 유형 성적 상위 20% 중 가장 닮은 프로 시즌<br>비교 범위: KBO 2023~2026, MLB 2015~2025</p>
             <div id="target-main"></div>
             <p class="alts" id="target-alts"></p>
           </div>
@@ -78,10 +75,9 @@
             <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>나쁨</span><i></i><span>좋음</span></p></div>
             <p class="growth-summary" id="growth-summary" aria-live="polite"></p>
             <table class="grid growth-table" id="growth">
-              <thead><tr><th scope="col">문항</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
+              <thead><tr><th scope="col">문항 · 리그 백분위</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
               <tbody></tbody>
             </table>
-            <p class="block-note" id="growth-note"></p>
           </div>
         </div>
       </section>
@@ -91,18 +87,18 @@
   <main id="view-team" role="tabpanel" aria-labelledby="tab-team" hidden>
     <div class="team-head">
       <h2 id="team-title"></h2>
-      <div class="team-notes"><p id="team-note"></p><p id="team-keep"></p></div>
+      <p class="team-scope">예시 설문 전체 기준 · 학교 수준 가정(볼넷 1.5배 등) · 개인 결과 탭의 점수 수정 미반영</p>
     </div>
     <div class="team">
       <section aria-labelledby="sum-title">
-        <h3 id="sum-title">결론과 유지율</h3>
+        <h3 id="sum-title">결론과 유지율 <span class="h3-note" id="keep-note"></span></h3>
         <table class="grid" id="team-summary">
           <thead><tr><th scope="col">결론</th><th scope="col" class="num">유지율</th><th scope="col">판단</th></tr></thead>
           <tbody></tbody>
         </table>
         <h3 class="sub">능력별 훈련 효과</h3>
         <table class="grid" id="team-training">
-          <thead><tr><th scope="col">문항</th><th scope="col">선발 9명이 1점 올리면</th><th scope="col" class="num">9이닝 득점</th></tr></thead>
+          <thead><tr><th scope="col">문항</th><th scope="col">선발 9명 1점 향상 시</th><th scope="col" class="num">9이닝 득점</th></tr></thead>
           <tbody></tbody>
         </table>
       </section>
@@ -112,8 +108,7 @@
           <thead><tr><th scope="col" class="num">타순</th><th scope="col">부원</th><th scope="col">유형</th></tr></thead>
           <tbody></tbody>
         </table>
-        <p class="block-note" id="lineup-note"></p>
-        <p class="team-why" id="team-why"></p>
+        <div class="team-why" id="team-why"></div>
       </section>
       <section aria-labelledby="strategy-title">
         <h3 id="strategy-title">작전 성향</h3>

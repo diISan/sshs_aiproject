@@ -198,7 +198,11 @@
     const code = state.code[state.group];
     const m = member(code);
     $("#survey-title").innerHTML = `${code} 설문 <span class="tag-example">${edited(code) ? "예시 응답, 고침" : "예시 응답"}</span>`;
-    $("#member-role").textContent = `예시 설정: ${m.role}`;
+    // 색 범례는 낱말로만 적는다. 타자는 성향 문항의 회색을, 투수는 뒤집어 칠한 3볼 문항을 덧붙인다.
+    const extra = m.group === "hitter"
+      ? `<b class="swatch" aria-hidden="true"></b><span>성향</span>`
+      : `<span class="key-note">3볼: 적을수록 좋음</span>`;
+    $("#survey-key").innerHTML = `<span>나쁨</span><i aria-hidden="true"></i><span>좋음</span>${extra}`;
     const items = pred.set.items;
     if (!items.includes(state.cell.item)) state.cell.item = items[0];
     const raters = state.answers[code];
@@ -224,37 +228,35 @@
     $("#editor-head").innerHTML = `<b>${esc(meta.label)}</b>, ${rLabel} 점수 고치기`;
     $("#score-btns").innerHTML = [1, 2, 3, 4, 5].map((v) =>
       `<button type="button" role="radio" data-score="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}" aria-label="${v}점">${v}</button>`).join("");
-    $("#hint").textContent = state.group === "hitter"
-      ? "칸을 누르고 1~5나 숫자 키로 고친다. 초구 공략과 공을 오래 봄은 좋고 나쁨이 없는 성향이라 회색으로 칠한다."
-      : "칸을 누르고 1~5나 숫자 키로 고친다. 3볼 카운트에 몰림은 낮을수록 좋아서 적게 몰릴수록 빨강으로 칠한다.";
     $("#anchors").innerHTML = ["1", "3", "5"].map((k) =>
       `<li class="${Number(k) === cur ? "is-on" : ""}"><b>${k}점</b><span>${esc(meta.anchor[k])}</span></li>`).join("");
   }
 
-  // 결과 문장과 유형 확률표를 그리며, 1위가 50% 미만이면 두 유형 사이에 있다고 쓴다.
+  // 결과 제목과 유형 확률표를 그리며, 1위가 50% 미만이면 '우세, 불확실'이나 두 유형 '사이'로 적는다.
   function renderType(pred) {
     const g = state.group;
     const code = state.code[g];
     const [p1, k1] = pred.order[0];
     const [p2, k2] = pred.order[1];
     const n1 = typeName(g, k1), n2 = typeName(g, k2);
+    const desc = D.types[g][k1].desc;
     if (p1 >= 0.5) {
-      $("#type-title").innerHTML = `${code}의 유형은 <b>${esc(n1)}</b>에 가깝다`;
-      $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
+      $("#type-title").innerHTML = `${code} 유형: <b>${esc(n1)}</b>`;
+      $("#type-desc").textContent = desc;
     } else if (p2 < 0.6 * p1) {
-      // 2위가 1위보다 한참 낮으면 두 유형 사이라고 하지 않고, 1위가 가장 크지만 확실하지 않다고 쓴다.
-      $("#type-title").innerHTML = `${josa(code, "은", "는")} <b>${esc(n1)}</b> 쪽이 <span class="nw">가장 크지만(${pct(p1)}%)</span> 확실하지 않다`;
-      $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
+      // 2위가 1위보다 한참 낮으면 두 유형 사이로 적지 않고 1위 우세, 불확실로 적는다.
+      $("#type-title").innerHTML = `${code} 유형: <b>${esc(n1)}</b> <span class="nw">우세(${pct(p1)}%),</span> 불확실`;
+      $("#type-desc").textContent = `${n1}: ${desc}`;
     } else {
       const wa = josa(n1, "과", "와").slice(n1.length);
-      $("#type-title").innerHTML = `${josa(code, "은", "는")} <b>${esc(n1)}</b><span class="nw">(${pct(p1)}%)${wa}</span> <b>${esc(n2)}</b><span class="nw">(${pct(p2)}%)</span> 사이에 있다`;
-      $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
+      $("#type-title").innerHTML = `${code} 유형: <b>${esc(n1)}</b><span class="nw">(${pct(p1)}%)${wa}</span> <b>${esc(n2)}</b><span class="nw">(${pct(p2)}%)</span> 사이`;
+      $("#type-desc").textContent = `${n1}: ${desc}`;
     }
 
     const s = pred.set;
     const model = MODEL_LABEL[s.model_name] || s.model_name;
-    const acc = s.accuracy_mid3 != null ? `판정 정확도 <b>${pct(s.accuracy_mid3)}%</b>(${model}, 평가자 3명 기준). ` : "";
-    $("#premise").innerHTML = `${acc}설문 점수가 프로 리그 백분위와 맞는다는 전제의 결과다.`;
+    const acc = s.accuracy_mid3 != null ? `<span>판정 정확도 <b>${pct(s.accuracy_mid3)}%</b> (${model}, 평가자 3명)</span>` : "";
+    $("#premise").innerHTML = `${acc}<span>전제: 설문 점수와 프로 리그 백분위의 대응</span>`;
 
     const arrow = `<svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h21M17 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
     $("#flow").innerHTML = `<span>평균 ${s.items.length}문항</span>${arrow}<b>설문 연결 모델</b>${arrow}<span>유형 확률</span>`;
@@ -269,7 +271,7 @@
     const was = $("#was");
     if (edited(code)) {
       const op = predictOriginal(code);
-      was.textContent = `처음 응답의 결과: ${typeName(g, op.top)} ${pct(op.prob[op.top])}%`;
+      was.textContent = `처음 응답: ${typeName(g, op.top)} ${pct(op.prob[op.top])}%`;
     } else {
       was.textContent = "";
     }
@@ -307,7 +309,7 @@
       b.tabIndex = on ? 0 : -1;
     });
     if (!cands.length) {
-      box.innerHTML = `<p class="empty">${state.league}에는 ${esc(typeName(g, pred.top))}의 목표 시즌 후보가 없다.` +
+      box.innerHTML = `<p class="empty">${state.league} ${esc(typeName(g, pred.top))} 목표 시즌 후보 없음` +
         `<button type="button" class="link-btn" data-goto-league="all">전체 리그에서 찾기</button></p>`;
       alts.innerHTML = "";
       return null;
@@ -317,7 +319,7 @@
     box.innerHTML =
       `<p class="target-name">${esc(c.name)}</p>` +
       `<p class="target-meta">${esc(c.team)}, ${c.league} ${c.season}, ${esc(typeName(g, c.type))}</p>` +
-      `<p class="target-rank">같은 유형 안 <b>상위 ${topShare(c.perf_pct)}%</b>, 그 시즌 리그 전체 상위 ${topShare(c.league_pct)}%</p>` +
+      `<p class="target-rank">유형 내 성적 <b>상위 ${topShare(c.perf_pct)}%</b> · 리그 전체 상위 ${topShare(c.league_pct)}%</p>` +
       statTable(g, c.stats);
     const others = cands.map((x, i) => (i === state.target ? "" :
       `<button type="button" data-target="${i}">${esc(x.row.name)} ${x.row.season}</button>`)).join("");
@@ -325,22 +327,14 @@
     return c;
   }
 
-  // 목록의 마지막 낱말에 조사를 붙여 굵은 글씨로 잇는다.
-  function joinBold(labels, a, b) {
-    const parts = labels.slice();
-    const last = parts.pop();
-    return [...parts.map((t) => `<b>${esc(t)}</b>`), `<b>${esc(last)}</b>${josa(last, a, b).slice(last.length)}`].join(", ");
-  }
-
-  // 목표 시즌과 비교한 발전 방향 문장과 문항별 나 대 목표 표를 그린다.
+  // 목표 시즌과 비교한 발전 방향 요약 줄과 문항별 나 대 목표 표를 그린다.
   function renderGrowth(pred, target) {
     const g = state.group;
     const body = $("#growth tbody");
     const sum = $("#growth-summary");
     if (!target) {
       body.innerHTML = "";
-      sum.textContent = "목표 시즌을 고르면 문항별 차이가 보인다.";
-      $("#growth-note").textContent = "";
+      sum.textContent = "목표 시즌 없음";
       return;
     }
     const rows = growthRows(g, pred.mean, target);
@@ -351,26 +345,17 @@
     const strong = ability.filter((r) => r.gap < SAME_MAX);
     const growSet = new Set(grow.map((r) => r.item));
 
+    // 요약은 '목표 대비 키울 능력' 한 줄로 두고, 목표 이상이거나 목표만큼인 문항은 표의 판단 열에 맡긴다.
+    const vs = `${esc(target.name)} ${target.season} 대비`;
     let text;
     if (grow.length) {
-      const raise = grow.filter((r) => r.item !== "s_count").map((r) => r.meta.label);
-      const lower = grow.some((r) => r.item === "s_count");
-      const parts = [];
-      if (raise.length) parts.push(`${joinBold(raise, "을", "를")} 키${lower ? "우고" : "울"}`);
-      if (lower) parts.push(`<b>3볼 카운트</b>를 줄일`);
-      text = `${esc(target.name)}의 ${target.season} 시즌과 비교하면 ${parts.join(" ")} 필요가 있다.`;
-      if (pred.order[0][0] < 0.5) text = `${esc(typeName(g, pred.top))} 기준으로 ${text}`;
+      text = `${vs} 키울 능력: ${grow.map((r) => `<b>${esc(r.label)}</b>`).join(", ")}`;
+      if (pred.order[0][0] < 0.5) text = `${esc(typeName(g, pred.top))} 기준 · ${text}`;
     } else if (strong.length === ability.length) {
-      text = `${esc(target.name)}의 ${target.season} 시즌과 비교하면 능력 문항이 모두 목표만큼이다. 리그를 바꾸거나 다른 후보와도 비교해 본다.`;
-      strong.length = 0;
+      text = `${vs} 능력 문항 모두 목표 수준`;
     } else {
       const big = ability.slice().sort((a, b) => b.gap - a.gap)[0];
-      text = `목표 시즌과 능력 문항의 차이가 크지 않다. 차이가 가장 큰 것은 <b>${esc(big.label)}</b>${josa(big.label, "이다", "다").slice(big.label.length)}.`;
-    }
-    if (strong.length) {
-      const names = strong.map((r) => r.label);
-      const last = names[names.length - 1];
-      text += ` ${names.slice(0, -1).map(esc).concat(esc(josa(last, "은", "는"))).join(", ")} 이미 목표만큼 한다.`;
+      text = `${vs} 큰 차이 없음 · 가장 큰 차이: <b>${esc(big.label)}</b>`;
     }
     sum.innerHTML = text;
 
@@ -386,9 +371,6 @@
         `<td class="num pc" data-k="${r.item}-me" style="--pc:${r.style ? neutralColor(r.me) : pcColor(r.me)}">${pct(r.me)}</td>` +
         `<td class="num pc" data-k="${r.item}-tg" style="--pc:${r.style ? neutralColor(r.tg) : pcColor(r.tg)}">${pct(r.tg)}</td><td>${verdict}</td></tr>`;
     }).join("");
-    $("#growth-note").textContent = g === "hitter"
-      ? "숫자는 리그 안 백분위(50이 중간)이고, 설문 1점은 10, 5점은 90으로 읽는다."
-      : "숫자는 리그 안 백분위(50이 중간)다. 3볼 카운트 줄이기는 3볼에 덜 몰릴수록 높다.";
   }
 
   // 개인 결과 화면 전체를 현재 상태로 다시 그린다.
@@ -411,29 +393,30 @@
     // 반올림이 80% 기준을 넘어 보이게 하는 값은 소수 첫째 자리까지 적는다.
     const P = (v) => (v < 0.8 ? Math.floor(v * 100) : pct(v)) + "%";
     const f2 = (v) => v.toFixed(2);
-    $("#team-note").textContent =
-      `예시 설문 전체로 미리 계산했고 개인 결과의 수정은 반영되지 않는다. 설문 점수가 프로 백분위와 맞고 학교 수준 가정(볼넷 1.5배 등)이 맞다는 전제다.`;
-    $("#team-keep").textContent =
-      `유지율은 응답을 하나씩 −1, 0, +1점 흔든 설문 ${T.reps}개에서 같은 결론이 나온 비율이다. 80% 이상이면 방향, 낮으면 참고다.`;
+    $("#keep-note").textContent = `응답 ±1점 흔든 설문 ${T.reps}개 · 80% 이상 방향`;
 
     const keep3 = T.player_top3.map((r) => pct(r.keep));
-    $("#team-title").textContent = `예시 야구부는 두 프로 팀 유형 중 ${TEAM_TYPE[T.team_type.index]}에 가깝고(${T.team_type.prob.toFixed(2)}), ${T.item_effect[0].label}과 ${josa(T.item_effect[1].label, "을", "를")} 먼저 훈련한다`;
-    // 부원들의 유형 확률을 평균한 비율이 팀 유형 판정의 입력이므로, 그 비율과 판정 이유를 함께 보여 준다.
+    const top2 = T.item_effect.slice(0, 2).map((r) => r.label).join(", ");
+    $("#team-title").textContent = `예시 야구부: ${TEAM_TYPE[T.team_type.index]} 팀 유형(${T.team_type.prob.toFixed(2)}) · 우선 훈련 ${top2}`;
+    // 부원들의 유형 확률을 평균한 비율이 팀 유형 판정의 입력이므로, 그 비율과 판정 근거를 함께 보여 준다.
     const prof = T.team_type.profile;
     $("#team-comp").innerHTML = [["hitter", "h", "타자"], ["pitcher", "p", "투수"]].map(([g, key, lab]) =>
       `<p><b>${lab}</b> ${D.types[g].map((t, k) => `<span>${esc(t.name)} ${pct(prof[key + k])}%</span>`).join(", ")}</p>`).join("");
-    $("#team-why").innerHTML = `<b>팀 유형을 정한 근거</b> 타자 비율만 보면 적극·단타 쪽이지만, 투수 비율(삼진형 에이스가 많고 볼넷 많은 선발이 적음)이 선구·장타 쪽과 닮았다. 부족한 유형은 선구형이다.`;
-    const top2 = T.item_effect.slice(0, 2).map((r) => r.label).join(", ");
+    $("#team-why").innerHTML = `<b>팀 유형 판정 근거</b><dl>` +
+      `<dt>타자 비율</dt><dd>적극·단타 쪽</dd>` +
+      `<dt>투수 비율</dt><dd>선구·장타 쪽 (삼진형 에이스 많음, 볼넷 많은 선발 적음)</dd>` +
+      `<dt>종합</dt><dd>${TEAM_TYPE[T.team_type.index]} (${T.team_type.prob.toFixed(2)})</dd>` +
+      `<dt>부족 유형</dt><dd>선구형</dd></dl>`;
     const small = T.strategy.find((s) => s.key === "small");
     const base = T.strategy.find((s) => s.key === "standard");
     const rows = [
-      [`팀 유형: 두 프로 팀 유형 중 ${TEAM_TYPE[T.team_type.index]}`, T.team_type.keep],
+      [`팀 유형: ${TEAM_TYPE[T.team_type.index]}`, T.team_type.keep],
       ["선발 타자 9명(추천 타순 표)", T.keep_starters],
-      [`${josa(small.label, "은", "는")} 기본보다 득점이 적다`, T.keep_small_worse],
-      [`먼저 훈련할 능력은 ${top2}`, T.keep_item_top2],
-      [`1선발은 ${T.pitchers[0].code}`, T.keep_ace],
-      ["기본 작전이 강공보다 낫다", T.keep_best_strategy],
-      [`투수진이 함께 키울 능력은 ${T.pitcher_focus}`, T.keep_pitcher_focus],
+      [`${small.label}: 기본 대비 득점 열세`, T.keep_small_worse],
+      [`우선 훈련 능력: ${top2}`, T.keep_item_top2],
+      [`1선발: ${T.pitchers[0].code}`, T.keep_ace],
+      ["기본 작전: 강공 대비 우세", T.keep_best_strategy],
+      [`투수진 공통 훈련 능력: ${T.pitcher_focus}`, T.keep_pitcher_focus],
       ["1~4번 타순의 구성", T.keep_top4],
       [`부원별 훈련 상위 3개: ${T.player_top3.map((r) => `${r.code} ${r.label}`).join(", ")}`, null, `${Math.min(...keep3)}~${Math.max(...keep3)}%`],
     ].map(([t, k, text]) => ({ t, k, text, dir: k != null && k >= 0.8 }));
@@ -448,8 +431,6 @@
 
     $("#team-lineup tbody").innerHTML = T.lineup.map((r) =>
       `<tr><td class="num">${r.slot}</td><td>${codeLink(r.code)}</td><td>${esc(r.type)}</td></tr>`).join("");
-    $("#lineup-note").textContent =
-      `9이닝 기대 득점 ${f2(T.lineup_runs)}점(학교 수준 가정). 선발 9명은 유지율 ${P(T.keep_starters)}로 방향, 1~4번의 구성은 ${P(T.keep_top4)}로 참고다.`;
 
     $("#team-strategy tbody").innerHTML = T.strategy.map((s) =>
       `<tr class="${s.key === "standard" ? "is-top" : ""}"><td>${esc(s.label)}</td><td class="num">${f2(s.runs)}</td>` +

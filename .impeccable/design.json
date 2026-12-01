@@ -383,7 +383,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "유형 결과 문장 한 곳."
+        "purpose": "유형 결과 제목 한 곳."
       },
       "headline": {
         "displayName": "Headline",
@@ -399,7 +399,7 @@
       },
       "body-sm": {
         "displayName": "Body-sm",
-        "purpose": "각주, 힌트, 점수 기준, 작은 분할 버튼, 예시 표시."
+        "purpose": "점수 기준, 적용 범위와 유지율 기준 라벨, 판정 근거 표, 작은 분할 버튼, 예시 표시."
       },
       "label": {
         "displayName": "Label",
@@ -467,7 +467,7 @@
       "person": "37fr 63fr",
       "resultTop": "1.12fr 0.88fr",
       "resultBottom": "1fr 1.15fr",
-      "team": "1.55fr 0.75fr 1fr (결론·훈련 효과 / 추천 타순·팀 유형 근거 / 작전·투수 운용·부원 유형 비율)",
+      "team": "1.55fr 0.75fr 1fr (결론·훈련 효과 / 추천 타순·팀 유형 판정 근거 / 작전·투수 운용·부원 유형 비율)",
       "teamNotes": "1fr 1fr"
     },
     "scope": "발표 데모 화면(demo/index.html) 한 장에만 적용한다. 보고서, PPT 등 다른 화면의 규칙이 아니다.",

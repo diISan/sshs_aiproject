@@ -104,52 +104,52 @@ const OVERLAY = `
     <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
     <ul><li>개인 결과: 부원 한 명의 설문 → 유형 확률 → 닮은 프로 목표 시즌 → 키울 능력</li>
     <li>팀 방향: 부원 전체 결과로 정한 타순, 훈련, 작전과 그 유지율</li></ul>
-    <p class="small">화면의 부원과 응답은 예시 설문이다(실제 부원 아님).</p>`);
+    <p class="small">화면의 부원과 응답: 예시 설문의 가상 부원(실제 부원 아님)</p>`);
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   await wait(4600);
   await card('');
   await wait(900);
 
   // 장면 1: H01의 설문 표와 점수별 행동 기준을 보여 준다.
-  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다. 칸 색은 리그 안 위치다(빨강일수록 좋음)');
+  await cap('부원 한 명에 대한 자기평가와 동료 2명의 문항별 1~5점 · 칸 색: 리그 안 위치(빨강일수록 좋음)');
   await hover('#roster', 900);
   await hover(cell('s_contact', 0), 900);
   await hover(cell('s_power', 1), 1100);
   await hover(cell('s_speed', 2), 1400);
-  await cap('칸을 고르면 아래에서 점수를 고칠 수 있고, 그 문항의 점수별 행동 기준이 함께 보인다');
+  await cap('칸 선택 → 아래에서 점수 수정, 그 문항의 점수별 행동 기준 표시');
   await click(cell('s_eye', 1), 1000);
   await hover('#anchors', 2600);
 
   // 장면 2: 세 명의 평균 점수로 낸 유형 확률을 보여 준다.
-  await cap('세 명의 평균을 설문 연결 모델에 넣으면 유형 확률이 나온다. H01은 단타·주루형 78%');
+  await cap('세 명의 평균 → 설문 연결 모델 → 유형 확률 · H01: 단타·주루형 78%');
   await hover('#survey tbody tr:nth-child(5) .avg', 1200);
   await hover('#flow', 1400);
   await hover('#probs tr:nth-child(2)', 2400);
   await hover('#premise', 1800);
 
   // 장면 3: 닮은 목표 시즌과 리그 필터를 보여 준다.
-  await cap('같은 유형에서 성적 상위 20%인 프로 시즌 가운데 설문이 가장 닮은 시즌을 목표로 고른다');
+  await cap('목표 시즌: 같은 유형 성적 상위 20% 프로 시즌 중 설문이 가장 닮은 시즌');
   await hover('#target-main .target-name', 3600);
-  await cap('리그를 KBO로 좁히면 LG 신민재의 2025 시즌이 목표가 된다');
+  await cap('KBO로 좁힌 목표: LG 신민재 2025');
   await click(league('KBO'), 3400);
   await click(league('all'), 1200);
 
   // 장면 4: 목표 시즌과 비교한 발전 방향을 보여 준다.
-  await cap('목표 시즌과 문항별 백분위를 비교해 차이가 큰 것을 키울 능력으로 고른다. H01은 장타력');
+  await cap('목표 시즌과 문항별 백분위 비교 → 차이가 큰 문항이 키울 능력 · H01: 장타력');
   await hover('#growth-summary', 2200);
   await hover('#growth tbody tr:nth-child(3)', 3200);
 
   // 장면 5: H03의 응답을 바꾸면 유형과 목표 시즌이 함께 바뀌는 것을 보여 준다.
-  await cap('H03은 공을 잘 보는 장타자로, 선구형에 가깝다');
+  await cap('H03: 공을 잘 보는 장타자, 선구형');
   await click(member('H03'), 2800);
-  await cap('세 명이 모두 "초구부터 적극적으로 치고 공을 오래 보지 않는다"고 답을 바꿔 보면');
+  await cap('세 명 모두 "초구부터 적극 스윙, 짧은 타석"으로 응답 변경');
   for (const r of [0, 1, 2]) {
     await click(cell('s_aggr', r), 300);
     await click(score(5), 450);
     await click(cell('s_patience', r), 300);
     await click(score(1), 600);
   }
-  await cap('유형이 적극 스윙형(81%)으로 바뀌고, 목표 시즌은 NC 박건우의 2023 시즌, 키울 능력은 안타 생산이 된다. 바뀐 값은 잠깐 표시된다');
+  await cap('결과: 적극 스윙형(81%) · 목표 NC 박건우 2023 · 키울 능력 안타 생산 · 바뀐 값 잠깐 강조');
   await hover('#type-title', 1600);
   await hover('#was', 1600);
   await hover('#target-main .target-name', 2000);
@@ -157,40 +157,40 @@ const OVERLAY = `
   await click('#reset', 1200);
 
   // 장면 6: 투수 P01의 체력 응답을 바꿔 같은 흐름을 보여 준다.
-  await cap('투수도 같은 방식이다. P01은 구위와 체력이 좋은 삼진형 에이스에 가깝다');
+  await cap('투수도 같은 방식 · P01: 구위와 체력이 좋은 삼진형 에이스');
   await click('#group-switch [data-group="pitcher"]', 1200);
   await hover('#type-title', 1600);
   await hover('#target-main .target-name', 1600);
-  await cap('세 명이 모두 체력을 1점으로 낮추면 짧게 던지는 맞혀 잡는 불펜(80%)에 가까워진다');
+  await cap('세 명 모두 체력 1점으로 변경 → 맞혀 잡는 불펜(80%)');
   for (const r of [0, 1, 2]) {
     await click(cell('s_stamina', r), 300);
     await click(score(1), 600);
   }
   await hover('#type-title', 2000);
-  await cap('KBO로 좁히면 KT 박영현의 2023 시즌이 목표가 되고, 키울 능력은 체력이다');
+  await cap('KBO로 좁힌 목표: KT 박영현 2023 · 키울 능력 체력');
   await click(league('KBO'), 2600);
   await hover('#growth-summary', 2400);
 
   // 장면 7: 팀 방향 탭에서 부원 전체 결과로 정한 방향과 유지율을 보여 준다.
-  await cap('팀 방향 탭은 예시 야구부 17명 전체로 미리 계산한 타순, 훈련, 작전, 투수 운용이다');
+  await cap('팀 방향 탭: 예시 야구부 17명 전체로 미리 계산한 타순, 훈련, 작전, 투수 운용');
   await click('#tab-team', 1600);
   await hover('#team-lineup tbody tr:nth-child(1)', 1600);
   await hover('#team-strategy tbody tr:nth-child(3)', 1800);
-  await cap('설문을 조금씩 흔들어도 80% 이상 같은 결론이 나오는 것만 방향으로 제시하고, 나머지는 참고로 둔다');
+  await cap('설문을 조금씩 흔들어도 80% 이상 같은 결론 → 방향, 나머지 → 참고');
   await hover('#team-summary tbody tr:nth-child(1)', 1600);
   await hover('#team-summary tbody tr:nth-child(4)', 1600);
   await hover('#team-summary tbody tr:nth-child(8)', 2000);
-  await cap('팀 유형은 부원들의 유형 확률 평균으로 정하며, 왜 그쪽에 가까운지 근거를 함께 적는다');
+  await cap('팀 유형: 부원 유형 확률 평균으로 판정, 판정 근거 함께 표시');
   await hover('#team-why', 2400);
   await hover('#team-comp', 2400);
 
   // 끝 안내 화면으로 정리한다.
   await cap('');
   await card(`<h1>정리</h1>
-    <ul><li>설문 세 명의 평균 점수로 유형 확률을 낸다(평가자 3명 기준 정확도 75%)</li>
-    <li>같은 유형에서 성적 상위 20%인 프로 시즌 중 가장 닮은 시즌을 목표로 삼고, 문항 차이로 키울 능력을 정한다</li>
-    <li>부원 전체 결과로 정한 팀 방향은 유지율 80% 이상인 결론만 방향으로 제시한다</li></ul>
-    <p class="small">전제: 설문 점수가 프로 리그 안 백분위에 대응한다. 기록지 없이 설문만으로 계산한다.</p>`);
+    <ul><li>설문 세 명의 평균 점수 → 유형 확률(평가자 3명 기준 정확도 75%)</li>
+    <li>목표: 같은 유형 성적 상위 20% 프로 시즌 중 가장 닮은 시즌 · 문항 차이로 키울 능력 선정</li>
+    <li>팀 방향: 유지율 80% 이상인 결론만 방향으로 제시</li></ul>
+    <p class="small">전제: 설문 점수와 프로 리그 백분위의 대응 · 기록지 없이 설문만으로 계산</p>`);
   await wait(5700);
 
   // 프레임마다 다음 프레임까지의 시간을 붙여 ffmpeg로 30fps, 1080p mp4를 만든다.
