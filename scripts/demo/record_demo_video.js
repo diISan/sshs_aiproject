@@ -100,9 +100,9 @@ const OVERLAY = `
   await hover(cell('s_contact', 0), 900);
   await hover(cell('s_power', 1), 1100);
   await hover(cell('s_speed', 2), 1400);
-  await cap('점수 수정과 점수별 기준');
+  await cap('점수 수정');
   await click(cell('s_eye', 1), 1000);
-  await hover('#anchors', 2600);
+  await hover('#score-btns', 2600);
 
   // 장면 2: 세 명의 평균 점수로 낸 유형 확률을 보여 준다.
   await cap('유형 확률');

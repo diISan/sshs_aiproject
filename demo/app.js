@@ -280,8 +280,6 @@
     $("#editor-head").innerHTML = `<b>${esc(meta.label)}</b> ${rLabel}`;
     $("#score-btns").innerHTML = [1, 2, 3, 4, 5].map((v) =>
       `<button type="button" role="radio" data-score="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}" aria-label="${v}점">${v}</button>`).join("");
-    $("#anchors tbody").innerHTML = `<tr>${["1", "3", "5"].map((k) =>
-      `<td class="${Number(k) === cur ? "is-on" : ""}">${esc(meta.anchor[k])}</td>`).join("")}</tr>`;
   }
 
   // 기록 한 줄(입력 칸)과 문항 환산표를 그린다. 입력 중에는 입력 칸을 다시 만들지 않는다.
