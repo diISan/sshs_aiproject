@@ -1,4 +1,4 @@
-"""부원마다 유형과 문항 프로필이 비슷하면서 성적이 리그 상위 20%인 프로 선수-시즌(롤모델)을 찾고, 무엇을 키우면 되는지 제시한다.
+"""부원의 가장 가까운 유형 안에서 성적이 상위 20%인 프로 선수-시즌 중 문항이 가장 가까운 시즌을 롤모델로 고르고, 무엇을 키우면 되는지 제시한다.
 
 사용법 (저장소 루트에서)
   python scripts/models/role_model.py run [--probs data/processed/model/school_type_probs_example.csv]
@@ -70,16 +70,9 @@ def pro_table(group, rv, steal):
         Rc[i] = R[i] - np.average(R[i], axis=0, weights=n.iloc[i])
     df["value600"] = 600 * (Rc @ w)
     df["value_pct"] = df.groupby(["league", "season"])["value600"].rank(pct=True)
+    # 이상적인 후보는 같은 리그, 시즌, 유형 안의 순위로 정한다(유형마다 그 유형의 좋은 모습을 목표로 삼기 위해).
+    df["value_pct_type"] = df.groupby(["league", "season", "type"])["value600"].rank(pct=True)
     return df, K
-
-
-def similarity(p_m, x_m, P, X):
-    """유형 겹침(바타차리야 계수)과 문항 프로필 모양(평균을 뺀 코사인)을 반씩 섞는다."""
-    bc = np.sqrt(np.clip(P, 0, 1) * np.clip(p_m, 0, 1)).sum(1)
-    a = x_m - x_m.mean()
-    B = X - X.mean(1, keepdims=True)
-    cos = (B @ a) / (np.linalg.norm(B, axis=1) * np.linalg.norm(a) + 1e-9)
-    return 0.5 * bc + 0.5 * (cos + 1) / 2, bc, cos
 
 
 def growth_model(df, group, K):
@@ -102,31 +95,29 @@ def growth_model(df, group, K):
     return coefs, pd.DataFrame(rows)
 
 
+def candidates(df, group, t_m):
+    """가장 가까운 유형 안에서 성적이 상위 20%이고 표본이 충분한 선수-시즌을 롤모델 후보로 모은다."""
+    n = df["PA"] if group == "hitter" else df["TBF"]
+    return df[(df["type"] == t_m) & (df["value_pct_type"] >= TOP) & (n >= MIN_N[group])]
+
+
+def nearest(pool, x_m, items, k=N_ROLE):
+    """후보 중 문항 백분위의 유클리드 거리가 가까운 시즌을 선수당 하나씩 k개 고른다."""
+    d = np.sqrt(((pool[items].to_numpy() - x_m) ** 2).sum(1))
+    return pool.assign(distance=d).sort_values("distance").drop_duplicates("player_id").head(k)
+
+
 def recommend(member, df, K, group, coefs):
-    """부원 한 명의 롤모델 3명, 가까운 목표 1명, 문항별 발전 방향을 낸다."""
+    """부원 한 명의 롤모델 3명과 문항별 발전 방향을 낸다(발전 방향은 가장 가까운 롤모델과 비교한다)."""
     items = ITEMS[group]
     p_m = member[[f"prob_{k}" for k in range(K)]].to_numpy(float)
     x_m = sim.score_to_pct(member[items].to_numpy(float))
     t_m = int(p_m.argmax())
-    P = df[[f"prob_{k}" for k in range(K)]].to_numpy()
-    X = df[items].to_numpy()
-    s, bc, cos = similarity(p_m, x_m, P, X)
-    d = df.assign(similarity=s, type_overlap=bc, profile_cos=cos)
-    n = d["PA"] if group == "hitter" else d["TBF"]
-    ideal = d[(d["value_pct"] >= TOP) & (d["type"] == t_m) & (n >= MIN_N[group])].sort_values("similarity", ascending=False)
-    # 선수마다 가장 비슷한 시즌 하나만 두고 KBO 둘, MLB 하나를 우선하며, 모자라면 다른 리그로 채운다.
-    uniq = ideal.drop_duplicates("player_id")
-    kbo, mlb = uniq[uniq["league"] == "KBO"], uniq[uniq["league"] == "MLB"]
-    first = pd.concat([kbo.head(N_ROLE - 1), mlb.head(1)])
-    rest = uniq.drop(first.index).head(N_ROLE - len(first))
-    roles = pd.concat([first, rest]).sort_values("similarity", ascending=False).assign(kind="롤모델")
+    picks = nearest(candidates(df, group, t_m), x_m, items)
+    picks = picks.assign(kind=[f"롤모델 {i + 1}" for i in range(len(picks))])
+    # 발전 방향의 우선순위는 가장 가까운 롤모델과의 문항 차이(최대 2점)에 그 유형에서 1점의 가치를 곱한 값이다.
     tr = TRAIN[group]
-    near_pool = ideal[ideal["similarity"] >= ideal["similarity"].quantile(0.7)].copy()
-    near_pool["raise_points"] = (np.clip(near_pool[tr].to_numpy() - x_m[[items.index(c) for c in tr]], 0, None) / 0.2).sum(1)
-    near = near_pool.sort_values("raise_points").head(1).assign(kind="가까운 목표")
-    picks = pd.concat([roles, near])
-    # 발전 방향의 우선순위는 가까운 목표와의 문항 차이(최대 2점)에 그 유형에서 1점의 가치를 곱한 값이다.
-    tgt = near.iloc[0]
+    tgt = picks.iloc[0]
     dev = []
     for c in tr:
         cur = member[c]
@@ -178,8 +169,8 @@ def main():
             picks["stat_line"] = [stat_line(rr, group) for _, rr in picks.iterrows()]
             all_picks.append(picks)
             all_dev.append(dev.assign(group=group, member_type=TYPE_KO[group][t_m]))
-    keep = ["code", "group", "member_type", "kind", "league", "season", "name", "team", "type_ko", "similarity", "type_overlap",
-            "profile_cos", "value600", "value_pct", "stat_line"]
+    keep = ["code", "group", "member_type", "kind", "league", "season", "name", "team", "type_ko", "distance",
+            "value600", "value_pct_type", "value_pct", "stat_line"]
     picks = pd.concat(all_picks, ignore_index=True)
     item_cols = [c for c in ITEMS["hitter"] + ITEMS["pitcher"] if c in picks.columns]
     pk = picks[keep + item_cols].copy()
@@ -197,7 +188,7 @@ def main():
         d = dev[dev["code"] == code].head(2)
         print(f"\n[{code}] {p['member_type'].iloc[0]}")
         for _, rr in p.iterrows():
-            print(f"  {rr['kind']}: {rr['league']} {rr['season']} {rr['name']}({rr['team']}) {rr['type_ko']} 비슷함 {rr['similarity']:.2f} 가치 상위 {max(1 - rr['value_pct'], 0.01):.0%} | {rr['stat_line']}")
+            print(f"  {rr['kind']}: {rr['league']} {rr['season']} {rr['name']}({rr['team']}) {rr['type_ko']} 거리 {rr['distance']:.2f} 유형 안 상위 {max(1 - rr['value_pct_type'], 0.01):.0%} | {rr['stat_line']}")
         d = d[d["priority"] > 0]
         print("  발전: " + ", ".join(f"{x.item_ko} {x.current_score:.1f}→{x.target_score:.1f}" for x in d.itertuples()))
 

@@ -1,3 +1,0 @@
-﻿archetype,so,ubb,ibb,hbp,single,xbh,hr,babip,wp,bk,ip_per_g,gs_share,n_dominant,mean_weight,KBO_share,description
-0,0.204,0.204,0.387,0.386,0.684,0.764,0.719,0.559,0.189,0.466,0.762,0.763,3347,0.493,0.323,"높음: single, xbh, hr, ip_per_g, gs_share / 낮음: so, ubb, wp"
-1,0.676,0.781,0.635,0.669,0.254,0.264,0.229,0.287,0.764,0.53,0.231,0.247,3257,0.507,0.319,"높음: so, ubb, hbp, wp / 낮음: single, xbh, hr, babip, ip_per_g, gs_share"

@@ -14,7 +14,7 @@
 | 설문 연결 모델 (모델 B) | 평가자 오차를 넣은 가상 설문으로 학습해 설문(1~5점)을 유형 확률로 변환 | `scripts/models/model_b.py` | `docs/model_b.md` |
 | 롤모델과 발전 방향 | 부원과 유형, 스타일이 비슷하면서 성적이 상위 20%인 프로 선수-시즌과 키울 문항 | `scripts/models/role_model.py` | `docs/role_model.md` |
 | 경기 시뮬레이터, 갈래 1, 2 | KBO 플레이 기록의 진루 규칙으로 경기를 반복해 기대 득점, 팀 유형, 타순, 작전, 훈련 우선순위 계산 | `scripts/sim/` | `docs/simulator.md` |
-| 기본 방법 비교 | 모델마다 널리 쓰이는 방법(GMM, Ward, kNN, Runs Created, BaseRuns 등)과 비교 | `scripts/models/baselines.py` | `docs/final/model_evaluation.md` |
+| 기본 방법 비교 | 모델마다 널리 쓰이는 방법(GMM, Ward, DeepAA, kNN, Runs Created, BaseRuns 등)과 비교 | `scripts/models/baselines.py`, `scripts/models/run_deepaa.py` | `docs/final/model_evaluation.md` |
 | 발표 데모 | 설문 점수를 바꾸면 유형 확률, 닮은 목표 시즌, 발전 방향이 바뀌는 화면 | `demo/`, `scripts/demo/` | `docs/demo.md` |
 
 모델별 시도와 평가 결과는 `docs/final/model_evaluation.md`에 모았다.
@@ -54,7 +54,7 @@ notebooks/        Colab 노트북 01~07
 results/          그림과 표
 docs/             단계별 방법과 결과, survey/(설문 문항과 대응표), final/(모델 평가, 발표 자료)
 demo/             발표 데모 화면
-supplementary/    보조 실험 (DeepAA 비교, 6개 피처 기준선 잠재공간 그림)
+supplementary/    보조 실험 (6개 피처 기준선 잠재공간 그림)
 archive/          방향을 바꾸기 전 산출물 (NBA 모델 A, 선수 유형 4유형 시험판)
 ```
 
@@ -72,8 +72,3 @@ archive/          방향을 바꾸기 전 산출물 (NBA 모델 A, 선수 유형
 - MLB 플레이별 기록: Retrosheet (retrosheet.org), MLB 시즌 기록: Lahman Baseball Database (SABR)
 
 수집 방법과 범위는 `data/README.md`에 있다.
-
-## 생성형 AI와 외부 자료 활용
-
-- 코드 작성, 실험 설계 검토, 문서 정리에 Anthropic의 Claude(Claude Code)를 썼다. 모델링 원칙(비지도 유형 분류, 실행 전에 정한 선택 규칙)과 최종 결정은 팀이 정했다.
-- 기본 방법 비교에 쓴 공식과 방법의 출처(Runs Created, BaseRuns, PECOTA 비교 대상, Deep Archetypal Analysis 등)는 `docs/final/model_evaluation.md` 6절에 있다.

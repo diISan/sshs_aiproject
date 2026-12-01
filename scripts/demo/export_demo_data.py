@@ -97,17 +97,19 @@ def model_b_json(bundle):
 
 
 def performance(group):
-    """선수-시즌 성적 점수(타자 wOBA 계열, 투수 FIP 계열 근사)와 리그, 시즌 안 백분위를 낸다."""
-    f = pd.read_csv(FEAT / f"{group}_season.csv", dtype={"player_id": str}, low_memory=False).copy()
-    if group == "hitter":
-        # 보정된 타석당 비율에 wOBA 가중치를 곱하며, 리그, 시즌 안 순위만 쓰므로 가중치의 절대 크기는 상관없다.
-        f["perf"] = (0.69 * f["ubb"] + 0.72 * f["hbp"] + 0.89 * f["single"] + 1.27 * f["double"] + 1.62 * f["triple"] + 2.10 * f["hr"])
-        keep = ["PA", "AB", "H", "n_single", "n_double", "n_triple", "n_hr", "n_ubb", "n_ibb", "n_hbp", "n_sf", "n_so", "sb"]
-    else:
-        # 상대 타자당 13 HR + 3 (BB + HBP) − 2 K는 낮을수록 좋으므로 부호를 바꾼다.
-        f["perf"] = -(13 * f["hr"] + 3 * (f["ubb"] + f["hbp"]) - 2 * f["so"])
-        keep = ["TBF", "G", "GS", "IPouts", "n_hr", "n_ubb", "n_so"]
-    return f[["league", "season", "player_id", "perf"] + keep]
+    """롤모델 스크립트와 같은 성적 점수(600타석당 평균 대비 득점 기여)와 화면에 보일 시즌 기록을 붙인다."""
+    sys.path.insert(0, str(ROOT / "scripts/models"))
+    sys.path.insert(0, str(ROOT / "scripts/sim"))
+    import role_model as rm
+    import simulator as sim
+    sim.set_roe_pro()
+    rv, steal = rm.run_values()
+    val, _ = rm.pro_table(group, rv, steal)
+    f = pd.read_csv(FEAT / f"{group}_season.csv", dtype={"player_id": str}, low_memory=False)
+    keep = (["AB", "H", "n_single", "n_double", "n_triple", "n_hr", "n_ubb", "n_ibb", "n_hbp", "n_sf", "n_so", "sb"] if group == "hitter"
+            else ["G", "GS", "IPouts", "n_hr", "n_ubb", "n_so"])
+    out = val[["league", "season", "player_id", "value600"]].rename(columns={"value600": "perf"})
+    return out.merge(f[["league", "season", "player_id"] + keep], on=["league", "season", "player_id"], how="left"), rm.MIN_N[group]
 
 
 def ideal_pool(group, items):
@@ -116,10 +118,12 @@ def ideal_pool(group, items):
     g = [df["league"], df["season"]]
     for item, col in EXTRA[group].items():
         df[item] = df[col].groupby(g).rank(pct=True)
-    df = df.merge(performance(group), on=["league", "season", "player_id"], how="left", suffixes=("", "_f"))
+    perf, min_n = performance(group)
+    df = df.merge(perf, on=["league", "season", "player_id"], how="left", suffixes=("", "_f"))
+    # 순위는 모든 규정 선수 안에서 매기고, 그 뒤에 표본이 작은 시즌을 뺀다(롤모델 스크립트와 같은 순서).
     df["league_pct"] = df.groupby(["league", "season"])["perf"].rank(pct=True)
     df["perf_pct"] = df.groupby(["league", "season", "type"])["perf"].rank(pct=True)
-    df = df[df["perf_pct"] >= IDEAL_MIN_PCT].copy()
+    df = df[(df["perf_pct"] >= IDEAL_MIN_PCT) & (df["PA" if group == "hitter" else "TBF"] >= min_n)].copy()
 
     # 후보마다 화면에 보일 팀 이름, 백분위, 문항 값, 시즌 기록을 담는다.
     rows = []

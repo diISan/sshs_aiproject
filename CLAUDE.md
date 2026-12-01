@@ -40,13 +40,14 @@ docs/demo.md      발표 데모 화면 구성, 계산, 데이터 파일 형식
 docs/final/       모델별 시도와 평가(model_evaluation.md), 발표 PPT 초안과 생성 스크립트
 data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외). example/은 예시 설문, processed/sim/은 진루 규칙
 scripts/data/   수집·가공 스크립트, build_features.py, check_features.py(피처 검증), example_survey.py(예시 설문)
-scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py, model_b.py(모델 B 평가·배포·설문 변환), model_b_figures.py, role_model.py(롤모델·발전 방향), baselines.py(기본 방법 비교)
+scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py, model_b.py(모델 B 평가·배포·설문 변환), model_b_figures.py, role_model.py(롤모델·발전 방향), baselines.py(기본 방법 비교), deepaa.py·run_deepaa.py(DeepAA 비교 실험)
 scripts/sim/    simulator.py(시뮬레이터·검증), team_map.py(갈래 1), scenarios.py(갈래 2·종합·순위 유지율), sim_figures.py
 scripts/demo/   export_demo_data.py(데모 데이터 내보내기)
+scripts/final_figures.py  발표 자료용 유형 프로필 그림(results/final_figures/)
 demo/           발표 데모 화면(정적 HTML/CSS/JS, data/는 내보낸 데이터). PRODUCT.md·DESIGN.md가 화면 기준
 notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06 이찬율, 07 공통)
-results/        그림·표. model_a/·model_b/는 모델 결과, simulator/·team_map/·scenarios/는 시뮬레이터와 갈래 1·2, feature_checks/는 피처 검증, baseline_6features/는 이전 기준선
-supplementary/  다른 브랜치에서 옮긴 보조 자료(DeepAA, 기준선 잠재공간 그림). scripts/make_supplementary_zip.py로 zip을 만든다
+results/        그림·표. model_a/·model_b/는 모델 결과, simulator/·team_map/·scenarios/는 시뮬레이터와 갈래 1·2, feature_checks/는 피처 검증, baselines/·deepaa/는 기본 방법 비교, baseline_6features/는 이전 기준선
+supplementary/  다른 브랜치에서 옮긴 보조 자료(기준선 잠재공간 그림). scripts/make_supplementary_zip.py로 zip을 만든다
 dist/           제출용 zip(scripts/make_submission_zip.py가 만든다, 저장소에 올리지 않음)
 archive/        방향 전환 전 산출물(이찬율의 NBA 모델 A), 모델 A 4유형 시험판
 ```

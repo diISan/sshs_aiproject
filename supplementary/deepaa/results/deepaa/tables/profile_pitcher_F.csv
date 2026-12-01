@@ -1,3 +1,0 @@
-﻿archetype,so,ubb,ibb,hbp,single,xbh,hr,babip,wp,bk,ip_per_g,gs_share,pitches_pa,swing,whiff,foul_swing,called_take,first_strike,three_ball,putaway,gdp_opp_rate,n_dominant,mean_weight,KBO_share,description
-0,0.221,0.631,0.396,0.543,0.594,0.609,0.632,0.527,0.428,0.515,0.638,0.661,0.483,0.386,0.241,0.582,0.374,0.36,0.627,0.207,0.535,2832,0.551,0.095,"높음: gs_share / 낮음: so, whiff, putaway"
-1,0.834,0.866,0.675,0.551,0.235,0.319,0.353,0.434,0.763,0.482,0.179,0.232,0.883,0.26,0.838,0.509,0.314,0.206,0.891,0.803,0.352,2130,0.449,0.099,"높음: so, ubb, ibb, wp, pitches_pa, whiff, three_ball, putaway / 낮음: single, xbh, ip_per_g, gs_share, swing, called_take, first_strike"

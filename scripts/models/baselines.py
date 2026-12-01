@@ -200,6 +200,15 @@ def run_runs():
     print(res.round(3).to_string(index=False))
 
 
+def shape_similarity(p_m, x_m, P, X):
+    """이전 롤모델 방식의 비슷함: 유형 겹침(바타차리야 계수)과 문항 프로필 모양(평균을 뺀 코사인)을 반씩 섞는다."""
+    bc = np.sqrt(np.clip(P, 0, 1) * np.clip(p_m, 0, 1)).sum(1)
+    a = x_m - x_m.mean()
+    B = X - X.mean(1, keepdims=True)
+    cos = (B @ a) / (np.linalg.norm(B, axis=1) * np.linalg.norm(a) + 1e-9)
+    return 0.5 * bc + 0.5 * (cos + 1) / 2
+
+
 def run_comparables(k=20):
     """비슷한 선수의 다음 시즌 변화로 성적을 예측해, 비슷함을 재는 방법들을 비교한다(PECOTA식 비교 대상 평가)."""
     import role_model as rm
@@ -220,8 +229,8 @@ def run_comparables(k=20):
         # PECOTA처럼 기본 예측(평균으로의 회귀) 위에, 비슷한 선수들이 자기 기본 예측에서 벗어난 정도의 평균을 더한다.
         resid = (pool["next_value"] - np.polyval(slope, pool["value600"])).to_numpy()
         rng = np.random.default_rng(SEED)
-        preds = {m: [] for m in ["regression to mean", "random same type", "item distance (demo)", "type + profile shape (role model)",
-                                 "type + profile shape + level"]}
+        preds = {m: [] for m in ["regression to mean", "random same type", "item distance, any type",
+                                 "type overlap + profile shape (earlier role model)", "item distance within type (final role model)"]}
         for _, r in test.iterrows():
             x = r[items].to_numpy(float)
             p = r[[f"prob_{j}" for j in range(K)]].to_numpy(float)
@@ -231,13 +240,11 @@ def run_comparables(k=20):
             base = np.polyval(slope, r["value600"])
             preds["random same type"].append(base + resid[pick].mean())
             dist = np.sqrt(((X - x) ** 2).sum(1))
-            preds["item distance (demo)"].append(base + resid[np.argsort(dist)[:k]].mean())
-            s, _, _ = rm.similarity(p, x, P, X)
-            s = np.where(same, s, -1)
-            preds["type + profile shape (role model)"].append(base + resid[np.argsort(-s)[:k]].mean())
-            # 모양만 보면 수준이 다른 선수가 섞이므로, 같은 모양 상위 100명 중 문항 거리로 다시 고른 변형도 함께 본다.
-            top = np.argsort(-s)[:100]
-            preds["type + profile shape + level"].append(base + resid[top[np.argsort(dist[top])[:k]]].mean())
+            preds["item distance, any type"].append(base + resid[np.argsort(dist)[:k]].mean())
+            s = np.where(same, shape_similarity(p, x, P, X), -1)
+            preds["type overlap + profile shape (earlier role model)"].append(base + resid[np.argsort(-s)[:k]].mean())
+            # 최종 롤모델 방식은 같은 유형 안에서 문항 거리가 가장 가까운 선수들이다.
+            preds["item distance within type (final role model)"].append(base + resid[np.argsort(np.where(same, dist, np.inf))[:k]].mean())
         y = test["next_value"].to_numpy()
         for m, v in preds.items():
             v = np.array(v)

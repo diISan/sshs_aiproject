@@ -1,587 +1,357 @@
-// 최종 발표 PPT를 만드는 스크립트다. 수치는 docs/의 결과 문서와 results/의 표에서 옮겼다.
-// 실행: npm install pptxgenjs 후 저장소 루트에서 node docs/final/build_deck.js
-// 슬라이드 구성과 코드 작성에 Claude Code(생성형 AI)의 도움을 받았다.
-const path = require("path");
+// 최종 보고서 겸 발표 자료(docs/final/final_presentation.pptx)를 만든다.
+// 흰 바탕, 검은 글씨, 나눔고딕의 간단한 양식이며 수치는 저장소의 결과 표에서 옮겼다.
+// 실행: 저장소 루트에서 NODE_PATH=<pptxgenjs가 설치된 node_modules> node docs/final/build_deck.js
 const fs = require("fs");
+const path = require("path");
 const pptxgen = require("pptxgenjs");
 
-const ROOT = path.resolve(__dirname, "..", "..");
+const ROOT = path.resolve(__dirname, "../..");
 const OUT = path.join(__dirname, "final_presentation.pptx");
-const fig = (p) => path.join(ROOT, p);
+const FONT = "나눔고딕";
+const BLACK = "000000", GRAY = "595959", LIGHT = "F2F2F2", LINE = "BFBFBF";
 
-const THEME = {
-  name: "Diamond",
-  headFontFace: "Malgun Gothic",
-  bodyFontFace: "Malgun Gothic",
-  colors: {
-    dk1: "1B2A41", lt1: "FFFFFF", dk2: "56657A", lt2: "EEF2F6",
-    accent1: "D9622B", accent2: "2F6E8E", accent3: "3E7C59",
-    accent4: "8A94A6", accent5: "E9B44C", accent6: "7A4E9E",
-    hlink: "2F6E8E", folHlink: "7A4E9E",
-  },
-};
-const HEX = THEME.colors;
-// 모델 A 그림(matplotlib 기본색)과 같은 유형 색
-const TYPE_COLORS = ["1F77B4", "FF7F0E", "2CA02C", "D62728"];
+// 결과 표를 읽는 작은 CSV 파서(따옴표 안의 쉼표는 이 표들에 없다).
+function readCsv(rel) {
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) return null;
+  const [head, ...rows] = fs.readFileSync(p, "utf8").replace(/^﻿/, "").trim().split("\n").map((l) => l.split(","));
+  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
 
 const pres = new pptxgen();
-pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5
+pres.layout = "LAYOUT_16x9";
 pres.title = "설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI";
 pres.author = "2612 윤이산, 2711 이찬율";
-pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-const C = pres.SchemeColor;
-const W = 13.333;
-const M = 0.6;
+pres.theme = { headFontFace: FONT, bodyFontFace: FONT };
 
-// 레이아웃: 어두운 표지, 밝은 본문, 어두운 본문
+// 표지와 본문 두 가지 레이아웃이며, 본문 제목은 모든 장에서 같은 자리에 둔다.
 pres.defineSlideMaster({
-  title: "TITLE_DARK",
-  background: { color: C.text1 },
+  title: "COVER", background: { color: "FFFFFF" },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 1.9, w: 8.0, h: 2.2, fontSize: 36, bold: true, color: C.background1, valign: "bottom", align: "left", margin: 0 }, text: "" } },
-    { placeholder: { options: { name: "body", type: "body", x: 0.8, y: 4.35, w: 8.0, h: 1.6, fontSize: 16, color: "C9D3E0", valign: "top", align: "left", margin: 0 }, text: "" } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 1.7, w: 8.8, h: 1.3, fontFace: FONT, fontSize: 26, bold: true, color: BLACK, valign: "top", align: "left" }, text: "" } },
+    { placeholder: { options: { name: "body", type: "body", x: 0.6, y: 4.3, w: 8.8, h: 0.8, fontFace: FONT, fontSize: 12, color: GRAY, valign: "top", align: "left" }, text: "" } },
   ],
 });
 pres.defineSlideMaster({
-  title: "CONTENT",
-  background: { color: C.background1 },
-  margin: [0.4, 0.6, 0.5, 0.6],
+  title: "CONTENT", background: { color: "FFFFFF" },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: W - 2 * M, h: 0.85, fontSize: 28, bold: true, color: C.text1, valign: "middle", align: "left", margin: 0 }, text: "" } },
-    { text: { text: "설문 기반 선수 유형 분석 · 2612 윤이산 · 2711 이찬율", options: { x: M, y: 7.05, w: 7, h: 0.3, fontSize: 10, color: C.text2, margin: 0 } } },
+    { placeholder: { options: { name: "title", type: "title", x: 0.5, y: 0.3, w: 9.0, h: 0.55, fontFace: FONT, fontSize: 20, bold: true, color: BLACK, valign: "middle", align: "left" }, text: "" } },
   ],
-  slideNumber: { x: W - M - 0.6, y: 7.05, w: 0.6, h: 0.3, fontSize: 10, color: C.text2, align: "right" },
-});
-pres.defineSlideMaster({
-  title: "CONTENT_DARK",
-  background: { color: C.text1 },
-  objects: [
-    { placeholder: { options: { name: "title", type: "title", x: M, y: 0.35, w: W - 2 * M, h: 0.85, fontSize: 28, bold: true, color: C.background1, valign: "middle", align: "left", margin: 0 }, text: "" } },
-  ],
-  slideNumber: { x: W - M - 0.6, y: 7.05, w: 0.6, h: 0.3, fontSize: 10, color: "C9D3E0", align: "right" },
+  slideNumber: { x: 9.2, y: 5.25, w: 0.4, h: 0.25, fontFace: FONT, fontSize: 9, color: GRAY },
 });
 
-// 반복해서 쓰는 도형
-let objId = 0;
-const nm = (s) => `${s}_${++objId}`;
-function text(slide, str, o) {
-  slide.addText(str, Object.assign({ isTextBox: true, margin: 0, fontSize: 14, color: C.text1, valign: "top", objectName: nm("text") }, o));
+// 글머리표 목록, 표, 상자 같은 반복 요소를 같은 모양으로 그리는 도구다.
+function bullets(slide, items, opt) {
+  const runs = items.map((t, i) => {
+    const sub = typeof t === "object" && t.sub;
+    const text = typeof t === "object" ? t.text : t;
+    return { text, options: { bullet: sub ? { indent: 14 } : true, indentLevel: sub ? 1 : 0, fontSize: sub ? 12 : 13,
+      color: sub ? GRAY : BLACK, breakLine: i < items.length - 1, paraSpaceAfter: 5 } };
+  });
+  slide.addText(runs, { x: 0.5, y: 1.0, w: 9.0, h: 4.1, valign: "top", fontFace: FONT, isTextBox: true, ...opt });
 }
-function card(slide, x, y, w, h, fill) {
-  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: fill || C.background2 }, line: { type: "none" }, objectName: nm("card") });
+function table(slide, rows, opt) {
+  const body = rows.map((r, i) => r.map((c) => ({ text: String(c), options: {
+    bold: i === 0, fill: { color: i === 0 ? LIGHT : "FFFFFF" }, color: BLACK, fontFace: FONT, fontSize: opt.fontSize || 11,
+    border: { type: "solid", pt: 0.75, color: LINE }, valign: "middle", margin: 0.05 } })));
+  slide.addTable(body, { x: opt.x ?? 0.5, y: opt.y ?? 1.0, w: opt.w ?? 9.0, colW: opt.colW, rowH: opt.rowH ?? 0.3 });
 }
-// 야구 베이스 모양의 마름모. 단계 번호와 표지 장식에 쓴다
-function diamond(slide, x, y, s, fill, label, labelColor) {
-  slide.addShape(pres.shapes.DIAMOND, { x, y, w: s, h: s, fill: { color: fill }, line: { type: "none" }, objectName: nm("diamond") });
-  if (label !== undefined) {
-    slide.addText(String(label), { isTextBox: true, x, y, w: s, h: s, align: "center", valign: "middle", fontSize: Math.round(s * 26), bold: true, color: labelColor || C.background1, margin: 0, objectName: nm("diamond_label") });
-  }
+function box(slide, x, y, w, h, text, sub) {
+  slide.addShape(pres.shapes.RECTANGLE, { x, y, w, h, fill: { color: "FFFFFF" }, line: { color: BLACK, width: 1 } });
+  const runs = [{ text, options: { bold: true, fontSize: 12, color: BLACK, breakLine: !!sub } }];
+  if (sub) runs.push({ text: sub, options: { fontSize: 10, color: GRAY } });
+  slide.addText(runs, { x, y, w, h, align: "center", valign: "middle", fontFace: FONT, isTextBox: true, margin: 0.05 });
 }
-function arrow(slide, x1, y1, x2, y2, color) {
-  slide.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), flipH: x2 < x1, flipV: y2 < y1, line: { color: color || HEX.accent4, width: 1.75, endArrowType: "triangle" }, objectName: nm("arrow") });
+function arrow(slide, x1, y1, x2, y2) {
+  slide.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
+    flipV: y2 < y1, line: { color: BLACK, width: 1, endArrowType: "triangle" } });
 }
-function image(slide, file, x, y, w, pxW, pxH, alt) {
-  const h = (w * pxH) / pxW;
-  slide.addImage({ path: fig(file), x, y, w, h, altText: alt, objectName: nm("figure") });
-  return h;
+function content(title, section) {
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: section });
+  s.addText(title, { placeholder: "title" });
+  return s;
 }
-function stat(slide, x, y, w, big, label, color, bigSize) {
-  text(slide, big, { x, y, w, h: 0.75, fontSize: bigSize || 36, bold: true, color: color || C.accent1, valign: "bottom" });
-  text(slide, label, { x, y: y + 0.8, w, h: 0.75, fontSize: 12, color: C.text2 });
+// 그래프는 회색조로 두고 강조할 막대만 검게 칠하며, 글꼴과 크기는 모든 그래프에서 같게 둔다.
+function chartOpts(title, extra) {
+  return { showTitle: true, title, titleFontFace: FONT, titleFontSize: 11, titleColor: BLACK,
+    catAxisLabelFontFace: FONT, valAxisLabelFontFace: FONT, catAxisLabelFontSize: 10, valAxisLabelFontSize: 9,
+    catAxisLabelColor: BLACK, valAxisLabelColor: GRAY, dataLabelFontFace: FONT, dataLabelFontSize: 9, dataLabelColor: BLACK,
+    valGridLine: { color: "E0E0E0", size: 0.5 }, catGridLine: { style: "none" }, showValue: true, dataLabelPosition: "outEnd",
+    legendFontFace: FONT, legendFontSize: 9, ...extra };
 }
-function badge(slide, x, y, w, str, fill) {
-  slide.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h: 0.32, rectRadius: 0.16, fill: { color: fill }, line: { type: "none" }, objectName: nm("badge") });
-  slide.addText(str, { isTextBox: true, x, y, w, h: 0.32, fontSize: 11, bold: true, color: C.background1, align: "center", valign: "middle", margin: 0, objectName: nm("badge_text") });
-}
-const axisFont = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", dataLabelFontFace: "+mn-lt", legendFontFace: "+mn-lt", titleFontFace: "+mn-lt" };
 
 // 1. 표지
 pres.addSection({ title: "도입" });
-{
-  const s = pres.addSlide({ masterName: "TITLE_DARK", sectionTitle: "도입" });
-  s.addText("설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI", { placeholder: "title" });
-  s.addText([
-    { text: "2026학년도 2학기 인공지능 프로젝트 · 주제 '나'", options: { breakLine: true } },
-    { text: "2612 윤이산(팀장) · 2711 이찬율", options: { breakLine: true } },
-    { text: "2026. 12. 1" },
-  ], { placeholder: "body" });
-  // 내야 다이아몬드: 홈·1루·2루·3루
-  s.addShape(pres.shapes.DIAMOND, { x: 9.35, y: 1.6, w: 3.4, h: 3.4, fill: { color: HEX.dk1 }, line: { color: "3C5070", width: 2 }, objectName: "infield" });
-  diamond(s, 10.85, 1.45, 0.4, HEX.lt1);
-  diamond(s, 12.55, 3.1, 0.4, HEX.lt1);
-  diamond(s, 9.15, 3.1, 0.4, HEX.lt1);
-  diamond(s, 10.85, 4.75, 0.4, HEX.accent1);
-  text(s, "설문 → 선수 유형 → 시뮬레이션 → 팀 방향", { x: 9.0, y: 5.55, w: 4.1, h: 0.4, fontSize: 13, color: "C9D3E0", align: "center" });
-  s.addNotes("안녕하세요. 2612 윤이산, 2711 이찬율 팀입니다. 저희는 부원 설문으로 선수 유형을 정하고, 프로 선수 기록에서 배운 유형별 특성을 연결해 학교 야구부의 타순, 훈련 우선순위, 작전 성향을 정하는 AI를 만들었습니다.");
-}
+let s = pres.addSlide({ masterName: "COVER", sectionTitle: "도입" });
+s.addText("설문 기반 선수 유형 분석으로\n학교 야구부의 팀 방향을 정하는 AI", { placeholder: "title" });
+s.addText("2026학년도 2학기 인공지능 프로젝트 (주제 '나')\n2612 윤이산 (팀장), 2711 이찬율", { placeholder: "body" });
+s.addNotes("설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI를 발표하겠습니다.");
 
-// 2. 문제 정의
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "도입" });
-  s.addText("기록이 거의 없는 우리 야구부의 방향을 근거로 정한다", { placeholder: "title" });
-  card(s, M, 1.45, 5.85, 3.05);
-  text(s, "문제", { x: M + 0.35, y: 1.7, w: 5, h: 0.4, fontSize: 18, bold: true, color: C.accent1 });
-  text(s, [
-    { text: "경기 기록지가 많아야 1~2경기라 타율·출루율 같은 지표를 계산할 수 없다", options: { bullet: true, breakLine: true } },
-    { text: "타순과 훈련 방향을 감으로 정해 왔다", options: { bullet: true, breakLine: true } },
-    { text: "부원들은 서로가 잘 맞히는지, 공을 잘 고르는지, 발이 빠른지 알지만 정리된 적이 없다", options: { bullet: true } },
-  ], { x: M + 0.35, y: 2.2, w: 5.2, h: 2.4, fontSize: 15, paraSpaceAfter: 8 });
-  card(s, 6.9, 1.45, 5.83, 3.05);
-  text(s, "해결 방법", { x: 7.25, y: 1.7, w: 5, h: 0.4, fontSize: 18, bold: true, color: C.accent2 });
-  text(s, [
-    { text: "부원이 아는 것을 1~5점 설문으로 수치화한다", options: { bullet: true, breakLine: true } },
-    { text: "프로 선수 기록에서 선수 유형과 유형별 타석 결과를 배운다", options: { bullet: true, breakLine: true } },
-    { text: "둘을 연결해 우리 팀의 타순, 훈련 우선순위, 작전 성향을 정한다", options: { bullet: true } },
-  ], { x: 7.25, y: 2.2, w: 5.2, h: 2.4, fontSize: 15, paraSpaceAfter: 8 });
-  // 방향 수정 과정
-  text(s, "주제 수정 과정", { x: M, y: 5.0, w: 4, h: 0.35, fontSize: 14, bold: true, color: C.text2 });
-  const steps = [
-    ["11/04 계획서 v1", "NBA·KBO·MLB 승패 예측, 승리 요인 선수, 고연봉 저효율 선수"],
-    ["선생님 피드백", "'나'와의 연관성이 약하고 구현이 어렵다"],
-    ["11/11 수정안 v2", "분석 대상을 학교 야구부로, 야구 한 종목으로 좁힘"],
-  ];
-  steps.forEach(([h, b], i) => {
-    const x = M + i * 4.1;
-    card(s, x, 5.4, 3.7, 1.35, i === 2 ? "FBE9E0" : C.background2);
-    text(s, h, { x: x + 0.25, y: 5.52, w: 3.3, h: 0.35, fontSize: 14, bold: true });
-    text(s, b, { x: x + 0.25, y: 5.9, w: 3.3, h: 0.8, fontSize: 12, color: C.text2 });
-    if (i < 2) arrow(s, x + 3.75, 6.07, x + 4.05, 6.07);
-  });
-  s.addNotes("처음 계획은 세 리그의 승패를 예측하는 것이었는데, 선생님께서 '나'와의 연관성이 약하다는 피드백을 주셨습니다. 그래서 분석 대상을 우리 학교 야구부로 바꿨습니다. 야구부는 기록지가 한두 경기뿐이라 기록으로는 아무것도 계산할 수 없습니다. 대신 부원들이 서로에 대해 아는 것을 설문으로 수치화하고, 프로 선수 기록에서 배운 관계를 우리 팀에 옮겨 적용합니다.");
-}
+// 2. 문제
+s = content("문제: 기록이 없는 우리 학교 야구부", "도입");
+bullets(s, [
+  "우리 학교 야구부는 경기 기록지가 한두 경기뿐이라, 타순과 훈련 방향을 감으로 정해 왔다",
+  "기록은 없어도 부원들은 서로가 잘 맞히는지, 공을 잘 고르는지, 발이 빠른지는 안다",
+  "그래서 부원 설문(1~5점)을 데이터로 삼고, 기록이 많은 프로 선수에게서 선수 유형과 유형별 특성을 배워 둘을 연결한다",
+  "목표",
+  { text: "부원 한 명마다: 비슷한 유형의 잘하는 프로 선수(롤모델)와 키울 능력", sub: true },
+  { text: "팀 전체: 9이닝 기대 득점으로 비교한 타순, 작전, 훈련 우선순위", sub: true },
+], { w: 5.6 });
+box(s, 6.5, 1.2, 3.0, 0.8, "부원 설문", "자기평가 + 동료평가, 1~5점");
+box(s, 6.5, 2.5, 3.0, 0.8, "프로 선수 기록", "KBO, MLB 선수-시즌 34,601개");
+box(s, 6.5, 3.8, 3.0, 0.8, "선수 유형으로 연결", "롤모델, 발전 방향, 팀 방향");
+arrow(s, 8.0, 2.0, 8.0, 2.5); arrow(s, 8.0, 3.3, 8.0, 3.8);
+s.addNotes("야구부는 기록이 거의 없어 타순과 훈련을 감으로 정해 왔습니다. 대신 부원들이 서로를 아는 정보를 설문으로 받고, 프로 선수 기록에서 배운 유형에 연결합니다.");
 
 // 3. 전체 구조
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "도입" });
-  s.addText("프로 기록으로 배우고, 설문으로 우리 팀에 옮긴다", { placeholder: "title" });
-  const box = (x, y, w, h, head, sub, fill, headColor) => {
-    card(s, x, y, w, h, fill);
-    text(s, head, { x: x + 0.15, y: y + 0.18, w: w - 0.3, h: 0.4, fontSize: 15, bold: true, align: "center", color: headColor || C.text1 });
-    text(s, sub, { x: x + 0.15, y: y + 0.62, w: w - 0.3, h: h - 0.7, fontSize: 11, align: "center", color: C.text2 });
-  };
-  text(s, "프로 데이터 (학습)", { x: M, y: 1.4, w: 4, h: 0.3, fontSize: 12, bold: true, color: C.accent2 });
-  box(M, 1.8, 2.6, 1.3, "프로 기록", "KBO 2010~2026\nMLB 2015~2025");
-  box(3.7, 1.8, 2.6, 1.3, "피처 표", "파크·리그·시즌 보정\n선수-시즌 백분위");
-  box(6.8, 1.8, 2.9, 1.3, "선수 유형 모델 (A)", "비지도 분류\n타자 4유형, 투수 5유형", "DCE9F0", C.accent2);
-  arrow(s, 3.25, 2.45, 3.65, 2.45);
-  arrow(s, 6.35, 2.45, 6.75, 2.45);
-  text(s, "우리 야구부 (적용)", { x: M, y: 3.9, w: 4, h: 0.3, fontSize: 12, bold: true, color: C.accent1 });
-  box(M, 4.3, 2.6, 1.3, "부원 설문", "자기평가 + 동료평가\n문항당 1~5점");
-  box(3.7, 4.3, 2.6, 1.3, "설문 연결 모델 (B)", "설문 → 유형 확률", "DCE9F0", C.accent2);
-  box(6.8, 4.3, 2.9, 1.3, "경기 시뮬레이터", "유형별 타석 결과로\n9이닝 기대 득점");
-  box(10.2, 4.3, 2.53, 1.3, "팀 방향", "팀 유형, 타순,\n작전, 훈련", "FBE9E0", C.accent1);
-  arrow(s, 3.25, 4.95, 3.65, 4.95);
-  arrow(s, 6.35, 4.95, 6.75, 4.95);
-  arrow(s, 9.75, 4.95, 10.15, 4.95);
-  // 모델 A가 아래 두 단계에 넘기는 것
-  arrow(s, 7.3, 3.15, 5.0, 4.25, HEX.accent2);
-  text(s, "가상 설문으로 학습", { x: 4.5, y: 3.45, w: 2.2, h: 0.3, fontSize: 11, color: C.accent2 });
-  arrow(s, 8.25, 3.15, 8.25, 4.25, HEX.accent2);
-  text(s, "유형별 타석 결과 분포", { x: 8.4, y: 3.5, w: 2.6, h: 0.3, fontSize: 11, color: C.accent2 });
-  box(10.2, 1.8, 2.53, 1.3, "개인 롤모델", "비슷한 프로 선수와\n발전 방향 (시연)", "FBE9E0", C.accent1);
-  arrow(s, 9.75, 2.45, 10.15, 2.45);
-  // 담당
-  text(s, [
-    { text: "윤이산  ", options: { bold: true, color: C.text1 } },
-    { text: "데이터 수집·가공, 선수 유형 모델, 설문 연결 모델, 롤모델     ", options: { color: C.text2 } },
-    { text: "이찬율  ", options: { bold: true, color: C.text1 } },
-    { text: "시뮬레이터, 팀 유형 진단(갈래 1), 시나리오 비교(갈래 2), 종합", options: { color: C.text2 } },
-  ], { x: M, y: 6.1, w: W - 2 * M, h: 0.5, fontSize: 12 });
-  s.addNotes("전체 구조입니다. 위쪽은 프로 데이터로 배우는 부분입니다. 프로 기록을 보정한 피처 표로 선수 유형 모델이 유형을 나눕니다. 아래쪽은 우리 팀에 적용하는 부분입니다. 부원 설문을 설문 연결 모델이 유형 확률로 바꾸고, 시뮬레이터가 유형별 타석 결과로 경기를 반복해 기대 득점을 계산한 뒤 팀 방향을 냅니다. 개인 단위로는 비슷한 프로 선수를 롤모델로 보여 줍니다.");
-}
+s = content("전체 구조", "도입");
+box(s, 0.5, 1.2, 1.9, 0.9, "프로 기록 수집", "KBO, MLB 2010~2026");
+box(s, 2.8, 1.2, 1.9, 0.9, "피처 표", "구장, 리그 보정 후 백분위");
+box(s, 5.1, 1.2, 1.9, 0.9, "선수 유형 모델", "비지도 분류, 타자 4, 투수 5");
+box(s, 7.4, 1.2, 2.1, 0.9, "유형별 특성", "타석 결과 분포, 성적 상위 선수");
+arrow(s, 2.4, 1.65, 2.8, 1.65); arrow(s, 4.7, 1.65, 5.1, 1.65); arrow(s, 7.0, 1.65, 7.4, 1.65);
+box(s, 2.8, 3.0, 1.9, 0.9, "부원 설문", "1~5점, 평가자 3명");
+box(s, 5.1, 3.0, 1.9, 0.9, "설문 연결 모델", "설문 → 유형 확률");
+arrow(s, 4.7, 3.45, 5.1, 3.45); arrow(s, 6.05, 2.1, 6.05, 3.0);
+box(s, 7.4, 2.6, 2.1, 0.8, "롤모델과 발전 방향", "개인 단위, 시연");
+box(s, 7.4, 3.65, 2.1, 0.8, "경기 시뮬레이터", "팀 단위, 기대 득점");
+arrow(s, 7.0, 3.3, 7.4, 3.0); arrow(s, 7.0, 3.6, 7.4, 4.05);
+s.addText("윗줄은 프로 데이터로 배우는 부분, 아랫줄은 우리 야구부에 적용하는 부분이다.", { x: 0.5, y: 4.75, w: 9.0, h: 0.35, fontFace: FONT, fontSize: 11, color: GRAY, isTextBox: true });
+s.addNotes("윗줄에서 프로 기록으로 선수 유형을 배우고, 아랫줄에서 설문을 그 유형에 연결합니다. 결과는 개인 단위 롤모델과 팀 단위 시뮬레이터 두 갈래로 냅니다.");
 
 // 4. 데이터 수집
 pres.addSection({ title: "데이터" });
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "데이터" });
-  s.addText("두 리그의 경기·선수·투구 기록을 직접 모았다", { placeholder: "title" });
-  const stats = [
-    ["11,388", "KBO 정규시즌 경기\n2010~2026, 이닝별 점수·구장"],
-    ["206,583", "KBO 플레이별 타석\n2023~2026 (2026은 7/26까지)"],
-    ["190만", "MLB 플레이별 타석\n2015~2025 Retrosheet"],
-    ["34,601", "선수-시즌 행\n타자 21,389 + 투수 13,212"],
-  ];
-  stats.forEach(([b, l], i) => {
-    const x = M + i * 3.07;
-    card(s, x, 1.45, 2.85, 1.95);
-    stat(s, x + 0.25, 1.5, 2.4, b, l, i % 2 ? HEX.accent2 : HEX.accent1, 34);
-  });
-  // 출처 표
-  const hdr = { bold: true, color: C.background1, fill: { color: C.text1 }, fontSize: 12 };
-  const rows = [
-    [{ text: "데이터", options: hdr }, { text: "출처 / 수집 방법", options: hdr }, { text: "쓰임", options: hdr }],
-    ["KBO 경기·선수 시즌 기록", "KBO GameCenter API, KBO 기록실 (스크립트로 수집)", "파크팩터, 시즌 합계 피처"],
-    ["KBO 플레이별 기록", "Hugging Face slothman3878/kbo_playbyplay", "투구 피처, 시뮬레이터 진루 규칙"],
-    ["MLB 플레이별 기록", "Retrosheet plays", "투구 피처, 파크팩터"],
-    ["MLB 시즌 기록", "Lahman Database (Batting, Pitching, People)", "시즌 합계 피처, 합계 대조"],
-  ];
-  s.addTable(rows, { x: M, y: 3.7, w: W - 2 * M, colW: [3.0, 5.6, 3.53], fontSize: 12, color: HEX.dk1, border: { type: "solid", pt: 0.5, color: "D5DCE5" }, fill: { color: HEX.lt1 }, rowH: 0.42, margin: [0.04, 0.12, 0.04, 0.12], objectName: "source_table" });
-  text(s, "두 층으로 나눴다: 시즌 합계 층(KBO 2010~2026, MLB 2015~2025)과 플레이·투구 층(KBO 2023~2026, MLB 2015~2025). 규정은 타자 200타석, 투수 상대 타자 150명이다.", { x: M, y: 6.0, w: W - 2 * M, h: 0.7, fontSize: 13, color: C.text2 });
-  s.addNotes("데이터는 두 리그에서 직접 모았습니다. KBO 경기 기록 11,388경기, KBO 플레이별 기록 20만 타석, MLB 플레이별 기록 190만 타석입니다. 이걸로 선수-시즌 단위 피처 표를 만들었고, 시즌 합계 층과 스윙률 같은 투구 층 두 층으로 나눴습니다.");
-}
+s = content("데이터 수집", "데이터");
+table(s, [
+  ["데이터", "범위", "수집 방법"],
+  ["KBO 경기 기록", "2010~2026, 11,388경기, 이닝별 점수와 구장", "KBO 게임센터 API (직접 작성한 수집 코드)"],
+  ["KBO 선수 시즌 기록", "2010~2026 타격, 주루, 투구, 수비", "KBO 기록실 웹 폼 요청 (직접 작성)"],
+  ["KBO 플레이별 기록", "2023~2026, 206,583타석", "Hugging Face 공개 데이터 (CC BY 4.0)"],
+  ["MLB 플레이별 기록", "2015~2025, 1,904,877타석", "Retrosheet"],
+  ["MLB 선수 시즌 기록", "2015~2025", "Lahman Baseball Database"],
+], { colW: [2.1, 3.5, 3.4], rowH: 0.36 });
+bullets(s, [
+  "정리 결과: 타자-시즌 21,389행(규정 200타석 이상 5,490), 투수-시즌 13,212행(규정 상대 타자 150명 이상 6,667)",
+  "기록 단위는 선수 한 명의 한 시즌(선수-시즌)이다",
+], { y: 3.45, h: 1.4 });
+s.addNotes("KBO는 게임센터 API와 기록실을 직접 수집했고, 플레이별 기록은 공개 데이터, MLB는 Retrosheet와 Lahman을 썼습니다.");
 
-// 5. 전처리와 검증
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "데이터" });
-  s.addText("구장과 시즌의 차이를 지우고, 검증으로 오류 두 개를 찾았다", { placeholder: "title" });
-  // 왼쪽: 보정 단계
-  const steps = [
-    ["파크팩터", "구장별 사건 비율을 3년 묶음으로 세고 경험적 베이즈로 축소"],
-    ["선수에게 적용", "팀이 경기한 구장을 경기 수로, 옮긴 팀을 타석 수로 가중"],
-    ["리그·시즌 대비", "규정 선수 안 백분위(0~1)로 바꿔 리그 수준 차이를 지움"],
-  ];
-  steps.forEach(([h, b], i) => {
-    const y = 1.5 + i * 0.95;
-    diamond(s, M, y, 0.55, HEX.accent2, i + 1);
-    text(s, h, { x: M + 0.75, y: y - 0.02, w: 3.3, h: 0.32, fontSize: 15, bold: true });
-    text(s, b, { x: M + 0.75, y: y + 0.32, w: 3.4, h: 0.55, fontSize: 12, color: C.text2 });
-  });
-  // KBO 2024 홈런 파크팩터 (data/processed/features/park_factors.csv, 3년 축소값)
-  s.addChart(pres.charts.BAR, [{ name: "HR park factor", labels: ["대구", "문학", "창원", "수원", "한밭", "광주", "고척", "사직", "잠실"], values: [1.56, 1.5, 1.16, 1.01, 0.95, 0.93, 0.82, 0.7, 0.7] }], Object.assign({
-    x: M, y: 4.35, w: 4.3, h: 2.55, barDir: "col", chartColors: [HEX.accent2],
-    showTitle: true, title: "KBO 2024 홈런 파크팩터 (1 = 평균)", titleFontSize: 12, titleColor: HEX.dk1,
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 9, dataLabelColor: HEX.dk2, dataLabelFormatCode: "0.00",
-    catAxisLabelColor: HEX.dk2, catAxisLabelFontSize: 10, valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: 1.8,
-    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: false, objectName: "park_chart",
-  }, axisFont));
-  // 오른쪽: 검증에서 찾은 것
-  const checks = [
-    ["버그 발견 · 파크팩터 축소", "구장 간 분산을 추정할 때 한두 경기만 열린 특별 경기 구장이 평균을 끌어올려 MLB 홈런 파크팩터가 모두 1이 되었다.", "고친 뒤 다음 시즌 예측 상관 0.47 → 0.59", HEX.accent1],
-    ["데이터 오염 · KBO 2026 시즌 표", "2026으로 받은 페이지에 2023~2025 페이지가 섞여 타석 합계가 69,119였다(다른 시즌 약 56,000).", "다시 수집해 56,732, 중복 0", HEX.accent1],
-    ["합계 대조", "플레이 기록에서 센 합계를 기록실·Lahman과 비교했다.", "MLB 리그 합계 차이 0.11% 이내", HEX.accent3],
-  ];
-  checks.forEach(([h, b, r, col], i) => {
-    const y = 1.45 + i * 1.82;
-    card(s, 5.4, y, 7.33, 1.65);
-    text(s, h, { x: 5.7, y: y + 0.15, w: 6.8, h: 0.35, fontSize: 15, bold: true, color: col });
-    text(s, b, { x: 5.7, y: y + 0.52, w: 6.8, h: 0.65, fontSize: 12, color: C.text2 });
-    text(s, r, { x: 5.7, y: y + 1.18, w: 6.8, h: 0.35, fontSize: 13, bold: true });
-  });
-  s.addNotes("구장마다 홈런이 나오는 정도가 다르기 때문에 모든 피처에 파크팩터와 리그·시즌 보정을 했습니다. KBO 2024년을 보면 대구는 평균보다 홈런이 1.56배, 잠실은 0.7배 나옵니다. 검증 과정에서 두 가지 문제를 찾았습니다. 하나는 파크팩터 축소 계산의 버그로 MLB 홈런 파크팩터가 모두 1이 되어 있었습니다. 고친 뒤 다음 시즌 예측력이 올랐습니다. 다른 하나는 KBO 2026 시즌 표에 다른 시즌 페이지가 섞여 있던 것으로, 다시 수집했습니다.");
-}
+// 5. 데이터 처리
+s = content("데이터 처리: 구장과 리그 차이 빼기", "데이터");
+bullets(s, [
+  "파크팩터: 같은 팀이 그 구장과 다른 구장에서 낸 기록을 비교해, 구장마다 홈런, 안타가 얼마나 더 나오는지 계산한다(3년 묶음, 경기가 적은 구장은 1 쪽으로 줄임)",
+  "선수 기록을 파크팩터로 나눠 구장 효과를 뺀다",
+  "같은 리그, 시즌 안의 백분위(0~1)로 바꿔 KBO와 MLB, 해마다 다른 수준을 맞춘다",
+  "피처 두 묶음: S(시즌 합계 14개), F(S + 스윙, 헛스윙 같은 투구 기록, 타자 26개)",
+  "검증하며 고친 것",
+  { text: "계산 오류로 MLB 파크팩터가 모두 1 → 고친 뒤 다음 시즌 예측 상관 0.47 → 0.59", sub: true },
+  { text: "KBO 2026 기록에 다른 시즌 페이지가 섞인 것을 발견해 다시 수집", sub: true },
+  { text: "플레이 기록 합계와 공식 시즌 기록의 차이 0.11% 안쪽(MLB)", sub: true },
+], { w: 5.3 });
+const pf = (readCsv("data/processed/features/park_factors.csv") || [])
+  .filter((r) => r.league === "KBO" && r.season === "2024" && r.event === "hr" && r.level === "pa" && r.window === "three_year" && +r.games >= 20)
+  .sort((a, b) => +b.pf - +a.pf);
+s.addChart(pres.charts.BAR, [{ name: "HR park factor", labels: pf.map((r) => r.park), values: pf.map((r) => +(+r.pf).toFixed(2)) }],
+  { x: 6.0, y: 1.0, w: 3.6, h: 3.9, barDir: "bar", chartColors: ["7F7F7F"], valAxisMinVal: 0, valAxisMaxVal: 1.8,
+    ...chartOpts("KBO 2024 홈런 파크팩터 (1 = 평균)", { showLegend: false, dataLabelFormatCode: "0.00", catAxisOrientation: "maxMin" }) });
+s.addNotes("구장마다 홈런이 나오는 정도가 다르므로 파크팩터로 빼고, 리그와 시즌 안 백분위로 바꿔 수준 차이를 맞췄습니다. 대구와 문학은 홈런이 평균보다 50% 많이 나오는 구장입니다.");
 
-// 6. 모델 A 방법
+// 6. 지표 풀이
+s = content("이 발표에서 쓰는 지표", "데이터");
+table(s, [
+  ["지표", "뜻", "좋은 쪽"],
+  ["실루엣", "같은 유형끼리는 가깝고 다른 유형과는 먼 정도 (−1~1)", "클수록"],
+  ["귀무 대비 차이", "피처 사이 관계를 일부러 없앤 가짜 데이터의 실루엣을 뺀 값. 0보다 커야 진짜 구조", "클수록"],
+  ["부트스트랩 ARI", "선수를 다시 뽑아 나눠도 같은 유형이 나오는 정도 (0~1)", "1에 가까울수록"],
+  ["시즌 분할 ARI", "홀수 해와 짝수 해로 따로 나눠도 같은 유형이 나오는 정도 (0~1)", "1에 가까울수록"],
+  ["카파", "다음 시즌에도 같은 유형인 비율에서 우연히 같을 몫을 뺀 값 (0 = 우연)", "클수록"],
+  ["정확도, 로그 손실", "유형을 맞힌 비율 / 맞힌 유형에 얼마나 높은 확률을 줬는지", "정확도 클수록, 손실 작을수록"],
+  ["ECE", "모델이 70%라고 한 경우 실제로 70% 맞는지의 어긋남", "작을수록"],
+  ["상관, RMSE, MAE", "예측과 실제가 함께 움직이는 정도 / 예측 오차의 크기", "상관 클수록, 오차 작을수록"],
+  ["득점 가치 (RE24)", "주자, 아웃 상황마다 그 이닝에 앞으로 날 것으로 기대되는 득점", ""],
+], { colW: [1.9, 5.3, 1.8], rowH: 0.38, fontSize: 10.5 });
+s.addNotes("뒤에서 나오는 지표를 미리 풀어 둡니다. 유형이 진짜 구조인지는 가짜 데이터와 비교한 차이로, 믿을 만한지는 다시 뽑아도 같은지로 봅니다.");
+
+// 7. 선수 유형 모델: 수정 과정
 pres.addSection({ title: "선수 유형 모델" });
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "선수 유형 모델" });
-  s.addText("선수 유형 모델: 유형의 수와 이름을 정하지 않고 나눈다", { placeholder: "title" });
-  const flow = [
-    ["입력", "선수-시즌 백분위\n타자 26축, 투수 21축"],
-    ["기저", "PCA와 오토인코더\n복원 R²로 차원 비교"],
-    ["군집", "4개 표현 공간 ×\nk = 2~10 K-평균"],
-    ["평가", "네 지표로\n후보마다 측정"],
-    ["하위 분할", "나뉜 유형마다\n같은 규칙 (2단계)"],
-  ];
-  flow.forEach(([h, b], i) => {
-    const x = M + i * 2.47;
-    card(s, x, 1.5, 2.2, 1.55, i === 3 ? "DCE9F0" : C.background2);
-    text(s, h, { x: x + 0.1, y: 1.65, w: 2.0, h: 0.35, fontSize: 15, bold: true, align: "center" });
-    text(s, b, { x: x + 0.1, y: 2.05, w: 2.0, h: 0.9, fontSize: 12, align: "center", color: C.text2 });
-    if (i < 4) arrow(s, x + 2.22, 2.27, x + 2.45, 2.27);
-  });
-  const metrics = [
-    ["실루엣", "군집이 얼마나 뚜렷한가"],
-    ["귀무 대비 차이", "축마다 값을 섞어 관계를 없앤 데이터보다 뚜렷한가"],
-    ["부트스트랩 ARI", "표본을 바꿔도 같은 군집이 나오는가"],
-    ["시즌 분할 ARI", "홀수·짝수 시즌으로 따로 배워도 같은가"],
-  ];
-  text(s, "평가 지표", { x: M, y: 3.4, w: 5, h: 0.35, fontSize: 15, bold: true, color: C.accent2 });
-  metrics.forEach(([h, b], i) => {
-    const y = 3.85 + i * 0.62;
-    diamond(s, M, y + 0.04, 0.32, HEX.accent2);
-    text(s, h, { x: M + 0.5, y, w: 2.3, h: 0.4, fontSize: 14, bold: true, valign: "middle" });
-    text(s, b, { x: M + 2.75, y, w: 3.6, h: 0.4, fontSize: 12, color: C.text2, valign: "middle" });
-  });
-  card(s, 7.15, 3.4, 5.58, 3.35, "FBE9E0");
-  text(s, "유형 수 선택 규칙 (결과를 보기 전에 정함)", { x: 7.45, y: 3.6, w: 5.1, h: 0.4, fontSize: 15, bold: true, color: C.accent1 });
-  text(s, [
-    { text: "두 안정성(ARI)이 모두 0.7 이상", options: { bullet: true, breakLine: true } },
-    { text: "귀무 대비 차이가 귀무 표준편차의 2배 초과", options: { bullet: true, breakLine: true } },
-    { text: "통과한 후보 중 차이가 가장 큰 것, 0.01 안쪽이면 k가 작은 쪽", options: { bullet: true, breakLine: true } },
-    { text: "정답 유형이 없으므로 결과를 보고 k를 고르면 원하는 결론에 끼워 맞추게 된다. 규칙은 한 번도 바꾸지 않았다.", options: { breakLine: false, color: C.text2, fontSize: 12 } },
-  ], { x: 7.45, y: 4.1, w: 5.1, h: 2.5, fontSize: 14, paraSpaceAfter: 7 });
-  s.addNotes("선수 유형 모델은 비지도 학습입니다. 유형을 몇 개로 나눌지, 이름이 무엇인지 미리 정하지 않았습니다. PCA와 오토인코더로 표현 공간을 만들고 K-평균으로 나눈 뒤 네 가지 지표로 평가합니다. 특히 축마다 값을 섞어 관계를 없앤 귀무 데이터보다 뚜렷한지를 봅니다. 유형 수는 결과를 보기 전에 정한 규칙으로만 골랐습니다.");
-}
+s = content("선수 유형 모델: 수정 과정", "선수 유형 모델");
+table(s, [
+  ["단계", "방법", "결과", "판단"],
+  ["계획 (11/11)", "6개 비율 → 오토인코더 → K-평균, 유형 수를 미리 정함", "", "유형 수를 미리 정하지 않기로 바꿈"],
+  ["시험판 (11/18)", "오토인코더 2차원, K-평균 4유형", "실루엣 0.38", "가짜 데이터보다 낮아 폐기"],
+  ["기준선 (11/25)", "6개 비율, 표현 공간 4개 × 유형 수 2~10, 선택 규칙", "타자, 투수 모두 2유형", "3개 이상은 근거 부족"],
+  ["최종 (11/26)", "피처 26개(타자), 21개(투수), 같은 규칙으로 두 단계 분할", "타자 4유형, 투수 5유형", "채택"],
+], { colW: [1.4, 3.6, 1.9, 2.1], rowH: 0.45 });
+bullets(s, [
+  "표현 공간: 원래 피처, PCA(주성분), 오토인코더 2, 3차원 잠재 공간",
+  "선택 규칙(결과를 보기 전에 정함): 두 ARI가 모두 0.7 이상이고 귀무 대비 차이가 가짜 데이터 흔들림의 2배를 넘는 후보 중 차이가 가장 큰 것",
+  "나뉜 유형마다 같은 규칙을 다시 적용해 한 번 더 나눈다(두 단계까지)",
+], { y: 3.55, h: 1.5 });
+s.addNotes("처음에는 유형 수를 미리 정했지만, 근거 없이 유형을 만들지 않으려고 규칙을 먼저 정하고 그 규칙을 통과한 만큼만 나눴습니다.");
 
-// 7. 모델 수정 과정
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "선수 유형 모델" });
-  s.addText("모델 수정 과정: 근거 없는 4유형을 버리고 피처를 넓혔다", { placeholder: "title" });
-  const tl = [
-    ["11/18", "시험판", "6개 비율 → 오토인코더 → K-평균 4유형", "실루엣 0.38이 귀무 데이터보다 낮음 → 폐기", HEX.accent4],
-    ["11/25", "6피처 기준선", "귀무·안정성 선택 규칙 도입", "k = 2 (장타·볼넷형 / 컨택·단타형)", HEX.accent2],
-    ["11/25", "확장 피처 S·F", "S 14축(시즌 합계), F 26축(+투구), 파크 보정, 하위 분할", "두 버전을 같은 규칙으로 비교", HEX.accent2],
-    ["11/26", "재실행·확정", "파크팩터 버그 수정, KBO 2026 재수집", "타자 F 4유형, 투수 F 5유형", HEX.accent1],
-  ];
-  tl.forEach(([d, h, b, r, col], i) => {
-    const y = 1.45 + i * 1.33;
-    diamond(s, M, y + 0.1, 0.5, col, i + 1);
-    text(s, d, { x: M + 0.7, y: y + 0.0, w: 0.9, h: 0.35, fontSize: 12, color: C.text2 });
-    text(s, h, { x: M + 1.5, y: y + 0.0, w: 4.2, h: 0.35, fontSize: 15, bold: true });
-    text(s, b, { x: M + 0.7, y: y + 0.4, w: 5.3, h: 0.35, fontSize: 12, color: C.text2 });
-    text(s, r, { x: M + 0.7, y: y + 0.75, w: 5.3, h: 0.35, fontSize: 13, bold: true, color: col === HEX.accent4 ? C.text2 : C.text1 });
-  });
-  // 최종 버전 선택: 다음 시즌 유지 카파 (results/model_a/comparison.csv)
-  s.addChart(pres.charts.BAR, [
-    { name: "타자", labels: ["B6 (6축)", "S (시즌 합계)", "F (+플레이·투구)"], values: [0.335, 0.532, 0.566] },
-    { name: "투수", labels: ["B6 (6축)", "S (시즌 합계)", "F (+플레이·투구)"], values: [0.352, 0.394, 0.472] },
-  ], Object.assign({
-    x: 6.9, y: 1.4, w: 5.83, h: 3.9, barDir: "col", barGrouping: "clustered", chartColors: [HEX.accent2, HEX.accent1],
-    showTitle: true, title: "다음 시즌에도 같은 유형일 카파 (우연 보정)", titleFontSize: 13, titleColor: HEX.dk1,
-    showValue: true, dataLabelPosition: "outEnd", dataLabelFontSize: 11, dataLabelColor: HEX.dk1, dataLabelFormatCode: "0.000",
-    catAxisLabelColor: HEX.dk2, catAxisLabelFontSize: 11, valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: 0.7,
-    valGridLine: { style: "none" }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b", legendFontSize: 11, legendColor: HEX.dk1, objectName: "kappa_chart",
-  }, axisFont));
-  text(s, "최종 버전 선택 규칙(실행 전에 정함): 첫 분할이 규칙을 통과한 버전 중 카파가 큰 쪽, 차이 0.02 안쪽이면 S. 타자·투수 모두 F가 선택되었다. 피처를 늘릴수록 유형이 시즌을 넘어 유지된다.", { x: 6.9, y: 5.5, w: 5.83, h: 1.2, fontSize: 12, color: C.text2 });
-  s.addNotes("모델은 네 단계를 거쳤습니다. 처음 만든 4유형 시험판은 실루엣이 귀무 데이터보다 낮아 근거가 없다고 보고 버렸습니다. 그 뒤 선택 규칙을 도입한 6피처 기준선에서는 두 유형만 나왔고, 피처를 시즌 합계 14축과 투구 피처를 더한 26축으로 넓혀 두 버전을 비교했습니다. 오른쪽은 다음 시즌에도 같은 유형으로 분류될 정도를 우연을 보정해 잰 카파입니다. 피처를 늘린 F 버전이 타자와 투수 모두 가장 높아 최종으로 선택되었습니다.");
-}
+// 8. 선수 유형 결과
+s = content("선수 유형 모델: 결과", "선수 유형 모델");
+bullets(s, [
+  "타자 4유형",
+  { text: "적극 스윙형 (에레디아, 손호영), 단타·주루형 (박해민, 황성빈)", sub: true },
+  { text: "장타·삼진형 (김재환, 페라자), 선구형 (권희동, 박성한)", sub: true },
+  "투수 5유형",
+  { text: "선발: 볼넷 많은 형, 맞혀 잡는 형, 삼진형 에이스 (앤더슨, 폰세)", sub: true },
+  { text: "불펜: 구위형 (김서현), 맞혀 잡는 형 (김재윤)", sub: true },
+  "다음 시즌에도 같은 유형인 정도 (카파)",
+  { text: "타자 0.57, 투수 0.47 (6개 피처 기준선 0.34, 0.35)", sub: true },
+  "유형 이름은 분류가 끝난 뒤 오른쪽 프로필을 보고 붙였다",
+], { w: 4.4 });
+s.addImage({ path: path.join(ROOT, "results/final_figures/type_profiles.png"), x: 5.0, y: 0.95, w: 4.6, h: 4.09 });
+s.addNotes("타자는 4유형, 투수는 5유형으로 나뉘었습니다. 오른쪽 그림은 유형마다 리그 백분위의 평균으로, 빨간색은 높고 파란색은 낮습니다.");
 
-// 8. 모델 A 결과
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "선수 유형 모델" });
-  s.addText("결과: 타자 4유형과 투수 5유형", { placeholder: "title" });
-  image(s, "results/model_a/figures/type_map_hitter_F.png", M, 1.35, 4.9, 878, 717, "Hitter types on the first two principal components");
-  const types = [
-    ["적극 스윙형", "스윙·초구 스윙 많고 볼넷·투구 수 적음", "고명준, 손호영, 에레디아"],
-    ["단타·주루형", "단타·번트·도루 많고 삼진·홈런 적음", "최지훈, 황성빈, 박해민"],
-    ["장타·삼진형", "홈런·볼넷·삼진·헛스윙 모두 많음", "김재환, 페라자 / Aaron Judge"],
-    ["선구형", "볼넷·투구 수 많고 스윙·헛스윙 적음", "권희동, 박성한, 안현민"],
-  ];
-  types.forEach(([h, b, ex], i) => {
-    const y = 1.4 + i * 1.02;
-    card(s, 5.85, y, 6.88, 0.9);
-    diamond(s, 6.05, y + 0.27, 0.36, TYPE_COLORS[i], i, C.background1);
-    text(s, h, { x: 6.6, y: y + 0.1, w: 2.0, h: 0.35, fontSize: 15, bold: true });
-    text(s, b, { x: 8.55, y: y + 0.1, w: 4.05, h: 0.35, fontSize: 12, color: C.text2 });
-    text(s, "예: " + ex, { x: 6.6, y: y + 0.5, w: 6.0, h: 0.32, fontSize: 12 });
-  });
-  card(s, 5.85, 5.55, 6.88, 1.3, "DCE9F0");
-  text(s, "투수 5유형", { x: 6.1, y: 5.68, w: 3, h: 0.32, fontSize: 14, bold: true, color: C.accent2 });
-  text(s, "선발: 볼넷 많은 형 · 맞혀 잡는 형(임찬규) · 삼진형 에이스(폰세, 앤더슨)\n불펜: 구위형(김서현) · 맞혀 잡는 형(김재윤)", { x: 6.1, y: 6.02, w: 6.5, h: 0.75, fontSize: 12 });
-  text(s, "먼저 볼넷·투구 수가 적은 쪽과 많은 쪽으로 나뉘고, 각각이 스윙 성향으로 다시 나뉘었다. 이름은 분류가 끝난 뒤 유형별 백분위 프로필을 보고 붙였다.", { x: M, y: 5.5, w: 4.9, h: 1.3, fontSize: 12, color: C.text2 });
-  s.addNotes("최종 결과입니다. 타자는 먼저 공을 많이 보는 쪽과 적게 보는 쪽으로 나뉘고, 각각 다시 나뉘어 적극 스윙형, 단타·주루형, 장타·삼진형, 선구형 네 유형이 되었습니다. 이름은 분류가 끝난 뒤 프로필을 보고 붙였습니다. 투수는 선발 셋, 불펜 둘의 다섯 유형입니다.");
+// 9. 선수 유형 평가
+s = content("선수 유형 모델: 기본 방법과 비교", "선수 유형 모델");
+const ma = readCsv("results/baselines/model_a_baselines.csv") || [];
+const f3 = (v) => (v === undefined || v === "" ? "" : (+v).toFixed(2));
+const label = { kmeans: "K-평균", ward: "Ward 계층 군집", gmm: "가우스 혼합(GMM)" };
+const rowsA = [["대상", "방법", "유형 수", "귀무 대비 차이", "부트스트랩 ARI", "시즌 분할 ARI", "카파"]];
+for (const g of ["hitter", "pitcher"]) {
+  const gk = g === "hitter" ? "타자" : "투수";
+  for (const r of ma.filter((x) => x.group === g)) {
+    if (r.method.startsWith("final")) { rowsA.push([gk, "최종: 두 단계 분할", r.k, "단계마다 통과", "단계마다 0.7 이상", "단계마다 0.7 이상", f3(r.kappa_next)]); continue; }
+    if (r.note === "first split only") continue;
+    const name = label[r.method] + (r.note.startsWith("k by BIC") ? " (BIC로 유형 수 선택)" : "");
+    rowsA.push([gk, name, r.k, f3(r.null_gap), f3(r.boot_ARI), f3(r.season_ARI), f3(r.kappa_next)]);
+  }
+  const da = (readCsv("results/deepaa/tables/summary.csv") || []).find((x) => x.group === g && x.version === "F");
+  if (da) rowsA.push([gk, "DeepAA (원형 분석, 수업 밖)", String(da.k_selected).includes("없음") ? `통과 없음 (${String(da.k_selected).match(/k=(\d+)/)[1]})` : da.k_selected, f3(da.gap) + " (R²)", f3(da.boot_ARI), f3(da.season_ARI), f3((da.same_dominant - da.chance) / (1 - da.chance))]);
 }
+table(s, rowsA, { colW: [0.6, 2.7, 1.0, 1.25, 1.25, 1.2, 1.0], rowH: 0.27, fontSize: 9.5 });
+s.addText("같은 유형 수로 한 번에 나누면 다시 뽑을 때 경계가 흔들리고(ARI 0.7 미만), GMM은 유형 수를 2로 고르지만 가짜 데이터보다 구조가 약하다. DeepAA는 어느 유형 수에서도 안정성 기준을 넘지 못했다.",
+  { x: 0.5, y: 4.75, w: 9.0, h: 0.45, fontFace: FONT, fontSize: 11, color: BLACK, isTextBox: true });
+s.addNotes("널리 쓰이는 군집 방법과 같은 지표로 비교했습니다. 최종 방법만 매 단계에서 안정성 기준을 넘었습니다. DeepAA는 선수를 극단 원형의 혼합으로 보는 수업 밖 방법이고, 귀무 대비 차이는 실루엣 대신 복원 R²로 쟀습니다.");
 
-// 9. 모델 B 방법
+// 10. 설문 연결 모델: 방법
 pres.addSection({ title: "설문 연결 모델" });
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "설문 연결 모델" });
-  s.addText("설문 연결 모델: 프로 선수에게 가상 설문을 만들어 학습한다", { placeholder: "title" });
-  text(s, "프로 선수는 설문에 답한 적이 없다. 그래서 선수의 실제 백분위에서 평가자가 답했을 법한 점수를 만든다.", { x: M, y: 1.35, w: W - 2 * M, h: 0.4, fontSize: 14, color: C.text2 });
-  const flow = [
-    ["백분위", "컨택 0.83\n(삼진율 역순)"],
-    ["인식 오차", "정규 점수 + N(0, σ²)\n+ 자기평가 과대 경향"],
-    ["1~5점", "5등분해 점수로"],
-    ["평균", "자기 1명 +\n동료 n−1명"],
-  ];
-  flow.forEach(([h, b], i) => {
-    const x = M + i * 3.07;
-    card(s, x, 1.95, 2.75, 1.35);
-    text(s, h, { x: x + 0.1, y: 2.07, w: 2.55, h: 0.35, fontSize: 15, bold: true, align: "center" });
-    text(s, b, { x: x + 0.1, y: 2.47, w: 2.55, h: 0.75, fontSize: 12, align: "center", color: C.text2 });
-    if (i < 3) arrow(s, x + 2.78, 2.62, x + 3.04, 2.62);
-  });
-  // 잡음 수준
-  const hdr = { bold: true, color: C.background1, fill: { color: C.text1 }, fontSize: 12 };
-  s.addTable([
-    [{ text: "잡음 수준", options: hdr }, { text: "σ", options: hdr }, { text: "자기 과대", options: hdr }, { text: "1점 이상 어긋남", options: hdr }],
-    ["low", "0.3", "+0.2", "30~36%"],
-    ["mid", "0.6", "+0.3", "49~52%"],
-    ["high", "1.0", "+0.5", "59~61%"],
-    ["lenient (평가만)", "0.6", "+0.8 (동료 +0.4)", "54~64%"],
-  ], { x: M, y: 3.65, w: 5.9, colW: [1.7, 0.7, 1.75, 1.75], fontSize: 12, color: HEX.dk1, border: { type: "solid", pt: 0.5, color: "D5DCE5" }, rowH: 0.4, margin: [0.04, 0.1, 0.04, 0.1], objectName: "noise_table" });
-  text(s, "학습은 none~high × 평가자 1·3·5명을 섞었다. lenient는 모두가 후하게 답하는 경우로, 학습에 없던 조건에서 버티는지 보려고 평가에만 썼다.", { x: M, y: 5.8, w: 5.9, h: 0.9, fontSize: 12, color: C.text2 });
-  card(s, 6.9, 3.65, 5.83, 3.1);
-  text(s, "비교한 모델 (모두 온도 보정)", { x: 7.2, y: 3.82, w: 5.3, h: 0.35, fontSize: 15, bold: true, color: C.accent2 });
-  text(s, [
-    { text: "유형 중심까지의 거리 (기준선)", options: { bullet: true, breakLine: true } },
-    { text: "다항 로지스틱 회귀", options: { bullet: true, breakLine: true } },
-    { text: "MLP, 깨끗한 설문으로만 학습", options: { bullet: true, breakLine: true } },
-    { text: "MLP, 잡음 주입 설문 → 정수 유형", options: { bullet: true, breakLine: true } },
-    { text: "MLP, 잡음 주입 설문 → 모델 A 확률", options: { bullet: true, breakLine: true } },
-    { text: "학습 MLB 2015~2022, 평가 KBO·MLB 2023 이후. 시드 10개.", options: { color: C.text2, fontSize: 12 } },
-  ], { x: 7.2, y: 4.25, w: 5.3, h: 2.4, fontSize: 14, paraSpaceAfter: 5 });
-  s.addNotes("설문 연결 모델은 설문 점수를 유형 확률로 바꿉니다. 문제는 프로 선수가 설문에 답한 적이 없다는 것입니다. 그래서 선수의 실제 백분위에 평가자의 인식 오차와 자기평가를 후하게 하는 경향을 더해 가상 설문을 만들었습니다. 잡음 수준과 평가자 수를 바꿔 가며 다섯 모델을 비교했고, 모든 모델의 확률을 온도 보정으로 맞췄습니다.");
-}
+s = content("설문 연결 모델: 가상 설문으로 학습", "설문 연결 모델");
+box(s, 0.5, 1.15, 2.0, 0.85, "프로 선수 백분위", "삼진, 볼넷, 장타 등");
+box(s, 2.85, 1.15, 2.0, 0.85, "평가자 오차 더하기", "잘못 봄 + 자기 후하게");
+box(s, 5.2, 1.15, 2.0, 0.85, "1~5점 가상 설문", "자기 1명 + 동료 2명");
+box(s, 7.55, 1.15, 1.95, 0.85, "유형 맞히기 학습", "유형 확률 출력");
+arrow(s, 2.5, 1.57, 2.85, 1.57); arrow(s, 4.85, 1.57, 5.2, 1.57); arrow(s, 7.2, 1.57, 7.55, 1.57);
+bullets(s, [
+  "프로 선수에게는 설문이 없으므로, 기록의 백분위로 \"평가자가 이렇게 답했을 것\"을 만든다",
+  "문항: 타자 기본 5개(컨택, 선구안, 장타력, 안타 생산, 주력) + 스윙 성향 2개, 투수 기본 3개(구위, 제구, 체력) + 3볼 카운트",
+  "학습 2015~2022 MLB, 평가 2023년 이후 KBO와 MLB (평가 선수는 학습에 쓰지 않음)",
+  "비교한 모델: 다수 유형 찍기, kNN, 그래디언트 부스팅, 유형 중심 거리(계획서 기준선), 로지스틱 회귀, MLP(잡음을 넣어 학습)",
+  "선택 규칙(실행 전에 정함): 평가자 3명, 보통 잡음에서 로그 손실이 가장 작은 모델, 0.01 안쪽이면 단순한 모델",
+], { y: 2.3, h: 2.8 });
+s.addNotes("프로 선수의 기록을 평가자가 보고 답한 것처럼 바꿔 가상 설문을 만들고, 그 설문으로 유형을 맞히도록 학습했습니다.");
 
-// 10. 모델 B 결과
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "설문 연결 모델" });
-  s.addText("평가자 3명이면 타자 75%, 투수 74%를 맞힌다", { placeholder: "title" });
-  image(s, "results/model_b/figures/item_sets.png", M, 1.35, 7.6, 2078, 1052, "Accuracy by survey item set, noise level and number of raters");
-  text(s, "점선은 잡음 없는 백분위로 맞힐 수 있는 상한이다. 문항 묶음 H5(기본 5문항), H7(+초구 공략, 공을 오래 봄), P3(기본 3문항), P4(+3볼 카운트).", { x: M, y: 5.3, w: 7.6, h: 0.65, fontSize: 11, color: C.text2 });
-  const st = [
-    ["0.750", "타자 정확도 (H7, 평가자 3명, mid)\n다수 유형만 고르면 0.286", HEX.accent1],
-    ["0.744", "투수 정확도 (P4, 평가자 3명, mid)\n다수 유형만 고르면 0.243", HEX.accent1],
-    ["+0.073", "평가자 1명 → 3명 (타자 H5)\n3명 → 5명은 +0.019", HEX.accent2],
-  ];
-  st.forEach(([b, l, c], i) => {
-    const y = 1.4 + i * 1.5;
-    stat(s, 8.6, y, 4.1, b, l, c, 32);
-  });
-  card(s, M, 6.0, W - 2 * M, 0.85, C.background2);
-  text(s, "모델 사이 정확도 차이는 0.016 이하라 선택 규칙(로그 손실 0.01 안쪽이면 단순한 모델)에 따라 로지스틱 회귀를 골랐다. 문항을 더하자 장타·삼진형과 선구형의 혼동이 0.19 → 0.16으로 줄었다. ECE 0.023~0.032.", { x: M + 0.25, y: 6.08, w: W - 2 * M - 0.5, h: 0.72, fontSize: 12, valign: "middle" });
-  s.addNotes("결과입니다. 평가자를 자기 포함 세 명으로 하고 중간 정도의 잡음을 두면 타자는 75%, 투수는 74%의 정확도로 유형을 맞힙니다. 아무것도 모르고 가장 많은 유형을 고르면 30% 정도입니다. 평가자를 한 명에서 세 명으로 늘리면 정확도가 7%p 오르고, 세 명에서 다섯 명은 2%p 오릅니다. 복잡한 MLP와 단순한 로지스틱 회귀의 차이가 거의 없어 미리 정한 규칙대로 단순한 모델을 골랐습니다.");
-}
+// 11. 설문 연결 모델: 결과
+s = content("설문 연결 모델: 결과", "설문 연결 모델");
+const mb = readCsv("results/baselines/model_b_baselines.csv") || [];
+const sets = ["H5", "H7", "P3", "P4"];
+const setLabel = { H5: "타자 기본", H7: "타자 +스윙", P3: "투수 기본", P4: "투수 +3볼" };
+const pick = (m) => sets.map((it) => { const r = mb.find((x) => x.items === it && x.model.replace(" (chosen)", "") === m); return r ? +(+r.accuracy).toFixed(2) : 0; });
+s.addChart(pres.charts.BAR, [
+  { name: "다수 유형", labels: sets.map((x) => setLabel[x]), values: pick("majority") },
+  { name: "kNN", labels: sets.map((x) => setLabel[x]), values: pick("knn (k=50)") },
+  { name: "그래디언트 부스팅", labels: sets.map((x) => setLabel[x]), values: pick("gradient boosting") },
+  { name: "로지스틱 회귀 (선택)", labels: sets.map((x) => setLabel[x]), values: pick("logit") },
+], { x: 0.4, y: 0.95, w: 5.3, h: 4.1, barDir: "col", barGrouping: "clustered", chartColors: ["D9D9D9", "A6A6A6", "7F7F7F", "262626"],
+  valAxisMinVal: 0, valAxisMaxVal: 1, ...chartOpts("평가자 3명, 보통 잡음에서 유형 정확도", { showLegend: true, legendPos: "b", showValue: false }) });
+bullets(s, [
+  "로지스틱 회귀(검은 막대)가 선택되었다. 정확도 타자 기본 0.64, +스윙 0.75, 투수 기본 0.69, +3볼 0.74",
+  "모델 사이 차이는 0.02 안쪽이다",
+  "가장 많은 유형만 찍으면 0.28(타자), 0.24(투수)",
+  "평가자 1, 3, 5명: 타자 0.57, 0.64, 0.66",
+  "확률 보정 오차(ECE) 0.02~0.03",
+  "설문 오차가 없을 때의 상한(0.69~0.84)보다 0.05~0.10 낮다",
+], { x: 5.9, w: 3.7 });
+s.addNotes("선택된 로지스틱 회귀는 찍기보다 두 배 넘게 정확했고, 스윙 성향 문항을 더하면 타자 정확도가 0.75까지 올랐습니다. 평가자가 많을수록 정확해집니다.");
 
-// 11. 시뮬레이터
-pres.addSection({ title: "시뮬레이터와 팀 방향" });
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "시뮬레이터와 팀 방향" });
-  s.addText("시뮬레이터: 검증해 보니 유형만으로는 팀 득점을 구별하지 못했다", { placeholder: "title" });
-  image(s, "results/simulator/figures/validation.png", M, 1.35, W - 2 * M, 1802, 423, "Simulator validation on KBO league and team-season runs");
-  text(s, "KBO 플레이 기록 206,583타석에서 (타석 결과, 주자, 아웃)마다 다음 상태와 득점의 빈도를 세어 진루 규칙으로 쓰고, 9이닝 경기를 2만 번 반복한다.", { x: M, y: 4.4, w: W - 2 * M, h: 0.45, fontSize: 13, color: C.text2 });
-  const st = [
-    ["1.3%", "KBO 리그 9이닝 득점 재현 오차\n(2023~2026 시즌별)", HEX.accent3],
-    ["−0.10", "유형 확률만으로 만든 타선과\n실제 팀 득점의 상관", HEX.accent4],
-    ["0.47", "설문 문항 보정을 더한 뒤\n(선수의 실제 비율을 쓰면 0.84)", HEX.accent1],
-  ];
-  st.forEach(([b, l, c], i) => {
-    const x = M + i * 4.1;
-    card(s, x, 5.0, 3.85, 1.85);
-    stat(s, x + 0.3, 5.0, 3.4, b, l, c, 32);
-  });
-  s.addNotes("시뮬레이터는 이찬율이 맡았습니다. KBO 플레이 기록에서 주자와 아웃 상황마다 다음 상태로 넘어가는 빈도를 세어 진루 규칙으로 쓰고, 경기를 2만 번 반복합니다. 리그 득점은 1.3% 안쪽으로 재현했습니다. 그런데 유형 확률만으로 만든 타선은 실제 팀 득점과 상관이 거의 없었습니다. 유형은 스타일을 담지만 같은 스타일 안의 실력 차이는 담지 못하기 때문입니다. 그래서 설문 문항 점수로 남는 차이를 보정하는 단계를 더했고 상관이 0.47로 올랐습니다.");
+// 12. 롤모델과 발전 방향
+pres.addSection({ title: "롤모델과 시뮬레이터" });
+s = content("롤모델과 발전 방향", "롤모델과 시뮬레이터");
+bullets(s, [
+  "1. 설문으로 부원에게 가장 가까운 유형을 정한다",
+  "2. 그 유형 안에서 성적(600타석당 평균보다 더 낸 득점)이 상위 20%인 프로 시즌을 후보로 둔다",
+  "3. 후보 중 설문 문항이 가장 가까운 시즌 3개를 롤모델로 보여 준다",
+  "4. 가장 가까운 롤모델과 문항별 차이가 큰 능력을 \"키울 능력\"으로 제시한다",
+  "평가: 비슷한 선수 20명의 다음 시즌 변화로 그 선수의 다음 시즌 성적을 예측해 봤다(PECOTA 방식)",
+], { w: 5.0 });
+const cp = readCsv("results/baselines/comparables.csv") || [];
+const cpName = { "regression to mean": "평균으로의 회귀", "random same type": "같은 유형 무작위", "type overlap + profile shape (earlier role model)": "이전 방식 (유형 겹침 + 모양)",
+  "item distance within type (final role model)": "최종 방식 (같은 유형 + 문항 거리)" };
+const cpRows = [["방법", "타자 RMSE", "투수 RMSE"]];
+for (const m of Object.keys(cpName)) {
+  const h = cp.find((x) => x.group === "hitter" && x.method === m), p = cp.find((x) => x.group === "pitcher" && x.method === m);
+  if (h && p) cpRows.push([cpName[m], (+h.RMSE_next_value).toFixed(2), (+p.RMSE_next_value).toFixed(2)]);
 }
+table(s, cpRows, { x: 5.7, y: 1.1, w: 3.9, colW: [2.1, 0.9, 0.9], rowH: 0.38, fontSize: 10 });
+s.addText("타자는 최종 방식이 가장 정확하다(작을수록 좋음). 투수는 해마다 성적 변동이 커서 차이가 거의 없다.",
+  { x: 5.7, y: 3.25, w: 3.9, h: 0.8, fontFace: FONT, fontSize: 11, color: BLACK, isTextBox: true, valign: "top" });
+s.addNotes("롤모델은 같은 유형 안에서 성적이 좋은 선수 가운데 문항이 가장 가까운 선수를 고릅니다. 비슷한 선수의 정보가 쓸모 있는지는 다음 시즌 예측으로 확인했습니다. 시연에서 이 화면을 보여 드립니다.");
 
-// 12. 예시 야구부 적용
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "시뮬레이터와 팀 방향" });
-  s.addText("예시 야구부에서 설문이 흔들려도 유지되는 결론만 방향으로 낸다", { placeholder: "title" });
-  badge(s, M, 1.4, 4.2, "실제 설문 전 · 가상 야구부 (타자 12, 투수 5)", HEX.accent1);
-  const rows = [
-    ["팀 유형", "선구·장타형 타선 + 삼진형 선발 쪽 (프로 득점 1.04배 유형)", "90%"],
-    ["선발 9명", "가치 상위 9명, 9이닝 기대 득점 8.78점", "93%"],
-    ["작전 성향", "번트·도루를 늘리는 작전 야구가 기본보다 0.52점 낮음", "100%"],
-    ["훈련 우선순위", "선구안과 컨택 (1점 올릴 때 +0.098점)", "98%"],
-    ["투수 운용", "1선발 P01 (선발 삼진형 에이스)", "97%"],
-  ];
-  rows.forEach(([h, b, r], i) => {
-    const y = 1.95 + i * 0.83;
-    card(s, M, y, 7.2, 0.72);
-    text(s, h, { x: M + 0.25, y: y + 0.08, w: 1.7, h: 0.56, fontSize: 14, bold: true, valign: "middle" });
-    text(s, b, { x: M + 1.95, y: y + 0.08, w: 4.3, h: 0.56, fontSize: 12, color: C.text2, valign: "middle" });
-    text(s, r, { x: M + 6.2, y: y + 0.08, w: 0.85, h: 0.56, fontSize: 16, bold: true, color: C.accent3, align: "right", valign: "middle" });
-  });
-  text(s, "타순의 세부 순서(유지 24~48%)는 후보 사이 차이가 0.1점 안쪽이라 참고로만 둔다.", { x: M, y: 6.15, w: 7.2, h: 0.6, fontSize: 12, color: C.text2 });
-  // 유지율 차트 (results/scenarios/team_direction.md)
-  const labels = ["작전 야구 열세", "훈련 상위 2능력", "1선발", "선발 9명", "팀 유형", "투수 훈련 문항", "1~4번 구성", "자리별 순서"];
-  const vals = [100, 98, 97, 93, 90, 77, 48, 24];
-  s.addChart(pres.charts.BAR, [
-    { name: "방향 (80% 이상)", labels, values: vals.map((v) => (v >= 80 ? v : 0)) },
-    { name: "참고", labels, values: vals.map((v) => (v < 80 ? v : 0)) },
-  ], Object.assign({
-    x: 8.1, y: 1.35, w: 4.63, h: 5.5, barDir: "bar", barGrouping: "stacked", chartColors: [HEX.accent3, HEX.accent4],
-    showTitle: true, title: "±1점 잡음 설문 200개 중 같은 결론 (%)", titleFontSize: 12, titleColor: HEX.dk1,
-    showValue: false, catAxisLabelColor: HEX.dk1, catAxisLabelFontSize: 11, catAxisOrientation: "maxMin",
-    valAxisMinVal: 0, valAxisMaxVal: 100, valAxisMajorUnit: 20, valAxisLabelColor: HEX.dk2, valAxisLabelFontSize: 10,
-    valGridLine: { color: "D5DCE5", size: 0.5 }, catGridLine: { style: "none" }, showLegend: true, legendPos: "b", legendFontSize: 11, legendColor: HEX.dk1, objectName: "retention_chart",
-  }, axisFont));
-  s.addNotes("실제 설문을 아직 받지 못해 가상 야구부로 전체 흐름을 돌렸습니다. 응답 하나하나를 1점씩 흔든 설문 200개로 다시 계산해서, 80% 이상 같은 결론이 나오는 것만 방향으로 제시합니다. 이 예시에서는 팀 유형, 선발 9명, 작전 야구를 늘리지 않는 것, 선구안과 컨택 훈련, 1선발이 방향으로 남았습니다. 타순의 세부 순서는 후보 사이 차이가 작아 참고로만 둡니다.");
-}
+// 13. 경기 시뮬레이터
+s = content("경기 시뮬레이터: 팀 단위 계산", "롤모델과 시뮬레이터");
+bullets(s, [
+  "타자 9명의 타석 결과 확률로 경기를 수만 번 반복해 9이닝 기대 득점을 구한다. 주자가 몇 루까지 가는지는 KBO 플레이 기록 206,583타석의 상황별 빈도를 그대로 쓴다",
+  "검증: KBO 리그 9이닝 득점을 시즌마다 오차 1.3% 안쪽으로 재현, 상황별 기대 득점이 KBO 실측과 일치",
+  "수정: 유형 확률만 넣으면 팀 득점과의 상관이 −0.10이었다(유형은 스타일은 담지만 실력 수준은 덜 담음) → 설문 문항으로 수준을 보정해 0.47",
+], { h: 2.0 });
+s.addImage({ path: path.join(ROOT, "results/simulator/figures/validation.png"), x: 0.5, y: 3.0, w: 9.0, h: 2.11 });
+s.addNotes("시뮬레이터는 타순과 작전처럼 주자 상황에 따라 달라지는 질문을 계산하는 도구입니다. 처음에는 유형만으로 팀 득점을 구별하지 못해 설문 문항 보정을 더했습니다.");
 
-// 13. 롤모델
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "시뮬레이터와 팀 방향" });
-  s.addText("개인 단위: 비슷한 프로 선수를 롤모델로 보여 준다", { placeholder: "title" });
-  text(s, "부원과 같은 유형이면서 리그·시즌 가치 상위 20%인 프로 선수-시즌 중, 유형 겹침과 문항 강점·약점 모양이 가장 비슷한 선수를 고른다. 발전 방향은 연속 시즌 쌍으로 배운 '그 유형에서 문항 1점의 가치'로 정한다(교차 검증 R² 타자 0.78~0.83).", { x: M, y: 1.35, w: W - 2 * M, h: 0.8, fontSize: 13, color: C.text2 });
-  const cards = [
-    ["단타·주루형", "박민우(NC 2023)\n김혜성(키움 2024)\nJose Altuve", "안타 생산, 컨택", 1],
-    ["선구형", "안현민(KT 2025)\n박성한(SSG 2026)\n권희동(NC 2024)", "선구안, 컨택", 3],
-    ["장타·삼진형", "김재환(두산 2024)\nKyle Schwarber", "선구안", 2],
-    ["적극 스윙형", "에레디아(SSG 2025)\n손호영(롯데 2024)\n박준순(두산 2026)", "장타력, 안타 생산", 0],
-  ];
-  cards.forEach(([h, rm, dev, t], i) => {
-    const x = M + i * 3.07;
-    card(s, x, 2.35, 2.85, 3.35);
-    diamond(s, x + 0.25, 2.55, 0.36, TYPE_COLORS[t], t, C.background1);
-    text(s, h, { x: x + 0.75, y: 2.55, w: 2.0, h: 0.36, fontSize: 15, bold: true, valign: "middle" });
-    text(s, "롤모델", { x: x + 0.25, y: 3.15, w: 2.4, h: 0.3, fontSize: 11, color: C.text2 });
-    text(s, rm, { x: x + 0.25, y: 3.45, w: 2.45, h: 1.15, fontSize: 13 });
-    text(s, "키울 능력", { x: x + 0.25, y: 4.7, w: 2.4, h: 0.3, fontSize: 11, color: C.text2 });
-    text(s, dev, { x: x + 0.25, y: 5.0, w: 2.45, h: 0.5, fontSize: 14, bold: true, color: C.accent1 });
-  });
-  text(s, "시연 흐름", { x: M, y: 6.0, w: 1.6, h: 0.4, fontSize: 14, bold: true, color: C.accent2, valign: "middle" });
-  const demo = ["부원 선택", "유형 확률", "롤모델 카드", "발전 방향"];
-  demo.forEach((d, i) => {
-    const x = 2.3 + i * 2.6;
-    card(s, x, 6.0, 2.1, 0.45, "DCE9F0");
-    text(s, d, { x, y: 6.0, w: 2.1, h: 0.45, fontSize: 13, align: "center", valign: "middle" });
-    if (i < 3) arrow(s, x + 2.13, 6.22, x + 2.55, 6.22);
-  });
-  s.addNotes("발표 시연은 개인 단위 결과로 합니다. 부원마다 같은 유형이면서 리그 상위 20%인 프로 선수 중 스타일이 가장 비슷한 선수를 롤모델로 고르고, 그 유형에서 1점 올렸을 때 가치가 큰 능력을 발전 방향으로 보여 줍니다. 예를 들어 예시 설문의 단타·주루형 부원에게는 박민우, 김혜성이 롤모델로 나오고 안타 생산과 컨택을 키우라는 방향이 나옵니다.");
-}
+// 14. 시뮬레이터 평가
+s = content("경기 시뮬레이터: 기존 득점 공식과 비교", "롤모델과 시뮬레이터");
+const re = readCsv("results/baselines/runs_estimators.csv") || [];
+const reName = { RC: "Runs Created", BaseRuns: "BaseRuns", Simulator: "시뮬레이터", LinearWeights: "선형 가중치*" };
+const reOrder = ["RC", "BaseRuns", "Simulator", "LinearWeights"].map((k) => re.find((x) => x.estimator === k)).filter(Boolean);
+s.addChart(pres.charts.BAR, [{ name: "MAE %", labels: reOrder.map((r) => reName[r.estimator]), values: reOrder.map((r) => +(+r.MAE_pct).toFixed(1)) }],
+  { x: 0.4, y: 0.95, w: 5.0, h: 4.0, barDir: "col", chartColors: ["A6A6A6", "A6A6A6", "262626", "D9D9D9"], valAxisMinVal: 0,
+    ...chartOpts("팀-시즌 152개, 경기당 득점 오차 (%)", { showLegend: false, dataLabelFormatCode: "0.0" }) });
+bullets(s, [
+  "Runs Created(Bill James), BaseRuns(David Smyth)는 팀 기록으로 득점을 추정하는 대표 공식이다",
+  "시뮬레이터는 실제 득점에 맞추지 않고도 평균 오차 3.1%로 두 공식(5.2%, 5.1%)보다 정확했다",
+  "* 선형 가중치(2.5%)는 시즌마다 리그 평균 득점에 맞춘 값이라 직접 비교가 어렵다",
+  "평가 중 경기 기록에 취소된 경기가 0점으로 들어 있는 것을 찾아 걸러냈다",
+], { x: 5.6, w: 4.0 });
+s.addNotes("야구에서 널리 쓰는 득점 공식과 비교했습니다. 시뮬레이터는 따로 맞추지 않고도 오차가 3.1%로 두 공식보다 작았습니다.");
 
-// 14. 한계와 남은 일
+// 15. 정리
 pres.addSection({ title: "정리" });
-{
-  const s = pres.addSlide({ masterName: "CONTENT_DARK", sectionTitle: "정리" });
-  s.addText("한계와 남은 일", { placeholder: "title" });
-  const cols = [
-    ["한계", HEX.accent5, [
-      "실제 부원 설문을 아직 받지 못해 결론은 가상 야구부의 예시다",
-      "설문 3점 = 프로 리그 중간이라는 대응을 전제로 한다",
-      "학교 수준(볼넷 ×1.5, 홈런 ×0.35 등)은 가정값이고, 프로 수준으로 돌리면 훈련 우선순위가 장타력으로 바뀐다",
-      "유형 + 문항 보정의 팀 득점 상관(0.47)은 실제 비율(0.84)보다 낮다",
-    ]],
-    ["남은 일", HEX.accent1, [
-      "설문 실시: 추가 문항(H7·P4) 포함, 평가자 자기 포함 3명 이상",
-      "자기평가와 동료평가의 차이로 실제 과대 경향을 추정해 가상 설문 가정과 비교",
-      "기록지 1~2경기로 학교 수준 가정을 맞춤",
-      "시연 화면 완성",
-    ]],
-  ];
-  cols.forEach(([h, col, items], i) => {
-    const x = M + i * 6.17;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.5, w: 5.9, h: 4.6, rectRadius: 0.08, fill: { color: "26395A" }, line: { type: "none" }, objectName: nm("dark_card") });
-    diamond(s, x + 0.3, 1.75, 0.42, col);
-    text(s, h, { x: x + 0.9, y: 1.75, w: 4.5, h: 0.42, fontSize: 18, bold: true, color: C.background1, valign: "middle" });
-    text(s, items.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < items.length - 1 } })), { x: x + 0.35, y: 2.45, w: 5.25, h: 3.9, fontSize: 15, color: "E3E9F1", paraSpaceAfter: 12 });
-  });
-  text(s, "모든 결론은 '설문 점수와 프로 백분위의 대응이 맞다면'이라는 조건과 순위 유지율을 함께 적는다.", { x: M, y: 6.65, w: W - 2 * M - 1, h: 0.35, fontSize: 12, color: "C9D3E0" });
-  s.addNotes("한계입니다. 가장 큰 것은 아직 실제 부원 설문을 받지 못했다는 점입니다. 또 설문 점수를 프로 리그 백분위에 대응시킨다는 전제와 학교 수준 가정이 들어 있습니다. 실제 설문을 받으면 같은 명령에 파일만 바꿔 넣어 바로 결과를 낼 수 있도록 만들어 두었습니다.");
-}
+s = content("정리: 제출 전 확인 사항에 대한 답", "정리");
+table(s, [
+  ["확인 사항", "이 프로젝트"],
+  ["본인과 관련된 문제인가", "기록이 없는 우리 학교 야구부의 타순, 훈련, 부원별 발전 방향을 설문으로 정한다"],
+  ["데이터를 주체적으로 수집, 처리했는가", "API와 기록실 수집 코드를 직접 작성, 구장과 리그 보정, 검증 중 오류 두 건을 찾아 고침"],
+  ["모델링을 직접 했는가", "오토인코더와 군집 선택 규칙, 가상 설문 학습, 경기 시뮬레이터, 롤모델을 직접 구현하고 기본 방법과 비교"],
+  ["모델이 문제를 해결하는가", "설문 → 유형(정확도 0.64~0.75) → 롤모델과 키울 능력, 팀 득점 계산(오차 3.1%)"],
+  ["핵심 기능에 주석을 달았는가", "모든 코드 단락에 역할을 한 문장으로 적음"],
+], { colW: [2.8, 6.2], rowH: 0.55, fontSize: 11 });
+s.addNotes("수업에서 안내한 확인 사항에 맞춰 정리했습니다.");
 
-// 15. 역할 분담과 출처
-{
-  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "정리" });
-  s.addText("역할 분담, 출처, 윤리 점검", { placeholder: "title" });
-  const roles = [
-    ["윤이산 (팀장)", "KBO·MLB 데이터 수집과 피처 표·파크팩터, 피처 검증, 선수 유형 모델, 설문 연결 모델, 롤모델·발전 방향 (노트북 01~03)"],
-    ["이찬율", "시뮬레이터와 진루 규칙, 팀 유형 진단(갈래 1), 선수·타순·작전 시나리오와 잡음 실험(갈래 2), 종합 방향 (노트북 04~07)"],
-  ];
-  roles.forEach(([h, b], i) => {
-    const y = 1.45 + i * 1.3;
-    card(s, M, y, 6.0, 1.15);
-    text(s, h, { x: M + 0.25, y: y + 0.12, w: 5.5, h: 0.35, fontSize: 15, bold: true });
-    text(s, b, { x: M + 0.25, y: y + 0.5, w: 5.55, h: 0.6, fontSize: 12, color: C.text2 });
-  });
-  card(s, M, 4.15, 6.0, 2.7, "DCE9F0");
-  text(s, "윤리 점검", { x: M + 0.25, y: 4.3, w: 5.5, h: 0.35, fontSize: 15, bold: true, color: C.accent2 });
-  text(s, [
-    { text: "설문 응답은 이름 대신 익명 코드로 받고, 원본과 이름 대응표는 저장소에 올리지 않는다", options: { bullet: true, breakLine: true } },
-    { text: "예시 설문은 실제 부원이 아닌 가상 부원(H01, P01 등 코드)으로 만들었다", options: { bullet: true, breakLine: true } },
-    { text: "혐오·비하·차별 요소 없음", options: { bullet: true } },
-  ], { x: M + 0.25, y: 4.75, w: 5.5, h: 2.0, fontSize: 13, paraSpaceAfter: 6 });
-  card(s, 6.9, 1.45, 5.83, 5.4);
-  text(s, "데이터 출처", { x: 7.15, y: 1.6, w: 5.3, h: 0.35, fontSize: 15, bold: true, color: C.accent1 });
-  text(s, [
-    { text: "KBO GameCenter·기록실 (koreabaseball.com)", options: { bullet: true, breakLine: true } },
-    { text: "Hugging Face slothman3878/kbo_playbyplay", options: { bullet: true, breakLine: true } },
-    { text: "Lahman Baseball Database (SABR)", options: { bullet: true, breakLine: true } },
-    { text: "Retrosheet: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at www.retrosheet.org.", options: { bullet: true } },
-  ], { x: 7.15, y: 2.0, w: 5.35, h: 2.55, fontSize: 11, paraSpaceAfter: 4 });
-  text(s, "생성형 AI 활용", { x: 7.15, y: 4.65, w: 5.3, h: 0.35, fontSize: 15, bold: true, color: C.accent1 });
-  text(s, [
-    { text: "Claude(Claude Code): 수집·가공·모델 코드 작성과 오류 수정 보조, 결과 문서와 발표 자료 초안", options: { bullet: true, breakLine: true } },
-    { text: "활용한 부분은 코드 주석과 보고서에 표시했다", options: { bullet: true } },
-  ], { x: 7.15, y: 5.05, w: 5.35, h: 1.65, fontSize: 12, paraSpaceAfter: 4 });
-  s.addNotes("역할 분담과 출처입니다. 윤이산은 데이터 수집과 선수 유형 모델, 설문 연결 모델을, 이찬율은 시뮬레이터와 갈래 1, 2를 맡았습니다. 데이터 출처와 생성형 AI 활용 범위는 코드 주석과 보고서에 적었습니다. 감사합니다.");
-}
+// 16. 한계
+s = content("한계와 다음 단계", "정리");
+bullets(s, [
+  "실제 부원 설문은 아직 받지 못했다. 설문 파일만 넣으면 같은 코드로 바로 적용된다(모든 모델은 프로 데이터로 평가했다)",
+  "설문 점수가 프로 리그 백분위와 같은 뜻이라는 전제가 있다",
+  "학교 야구의 수준(볼넷, 실책 빈도)은 기록지가 없어 가정값을 썼다. 기록지 한두 경기를 받으면 맞출 수 있다",
+  "투수는 비슷한 선수의 정보로 다음 시즌 예측이 나아지지 않았다",
+  "\"1점 올리기\"에 드는 노력은 능력마다 다르지만 반영하지 않았다",
+]);
+s.addNotes("가장 큰 한계는 실제 설문을 아직 받지 못한 점입니다. 설문을 받으면 같은 코드로 바로 적용할 수 있습니다.");
 
-(async () => {
-  await pres.writeFile({ fileName: OUT });
-  const { applyTheme } = require(process.env.APPLY_THEME);
-  await applyTheme(OUT, THEME);
-  console.log("written", OUT);
-})();
+// 17. 출처와 역할
+s = content("출처와 역할 분담", "정리");
+bullets(s, [
+  "데이터: KBO 게임센터, KBO 기록실(koreabaseball.com), Hugging Face slothman3878/kbo_playbyplay, Retrosheet, Lahman Baseball Database(SABR)",
+  "방법: Bill James, Runs Created / David Smyth, BaseRuns / Baseball Prospectus, PECOTA 비교 대상 / Keller et al. (2019), Deep Archetypal Analysis",
+  "코드와 노트북: 프로젝트 파일(scripts/, notebooks/), 모델별 상세 평가: docs/final/model_evaluation.md",
+], { h: 2.2 });
+table(s, [
+  ["이름", "맡은 부분"],
+  ["2612 윤이산", "데이터 수집과 가공, 선수 유형 모델, 설문 연결 모델, 롤모델과 발전 방향"],
+  ["2711 이찬율", "경기 시뮬레이터, 팀 유형 진단, 시나리오 비교, NBA 선수 유형 모델(방향 전환 전)"],
+], { y: 2.7, colW: [1.6, 7.4], rowH: 0.4 });
+s.addNotes("데이터와 방법의 출처, 역할 분담입니다.");
+
+pres.writeFile({ fileName: OUT }).then((f) => console.log("저장:", path.relative(ROOT, f)));

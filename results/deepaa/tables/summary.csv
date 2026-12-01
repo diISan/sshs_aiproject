@@ -1,0 +1,3 @@
+﻿group,version,n,n_KBO,features,k_selected,val_R2,linearAA_val_R2,PCA_val_R2,gap,boot_ARI,season_ARI,max_weight_median,pairs,same_dominant,chance,weight_similarity,weight_similarity_random_pair
+hitter,F,4136,448,26,없음(참고 k=2),0.2913,0.1896,0.1899,0.244,0.5277,0.3768,0.6667,2609,0.8038,0.5027,0.8653,0.7185
+pitcher,F,5049,566,21,없음(참고 k=3),0.3919,0.3495,0.3711,0.2919,0.3852,0.3805,0.6371,2852,0.6385,0.337,0.7521,0.5495
