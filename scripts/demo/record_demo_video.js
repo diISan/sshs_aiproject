@@ -93,88 +93,99 @@ const OVERLAY = `
   };
   const cap = async (t, ms = 0) => { await page.evaluate((s) => window.__cap(s), t); if (ms) await wait(ms); };
   const card = async (h, ms = 0) => { await page.evaluate((s) => window.__card(s), h); if (ms) await wait(ms); };
-  const score = (item, v) => `#survey tr[data-item="${item}"] input[value="${v}"] + span`;
-  const rater = (r) => `#rater-tabs button[data-rater="${r}"]`;
-  const member = (c) => `#roster label:has-text("${c}")`;
-  const league = (l) => `#league-switch label:has-text("${l}")`;
+  const cell = (item, r) => `#survey .cell[data-item="${item}"][data-rater="${r}"]`;
+  const score = (v) => `#score-btns [data-score="${v}"]`;
+  const member = (c) => `#roster [data-code="${c}"]`;
+  const league = (l) => `#league-switch [data-league="${l}"]`;
 
   // 시작 안내 화면을 띄운 뒤 녹화를 시작한다.
   await page.mouse.move(mx, my);
   await card(`<h1>선수 유형 분석 데모</h1>
     <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
-    <ul><li>설문: 부원 한 명을 자기 자신과 동료 두 명이 평가</li><li>유형: 설문 연결 모델이 유형 확률을 계산</li>
-    <li>목표 시즌과 발전 방향: 같은 유형에서 잘한 프로 시즌과 비교</li></ul>
+    <ul><li>개인 결과: 부원 한 명의 설문 → 유형 확률 → 닮은 프로 목표 시즌 → 키울 능력</li>
+    <li>팀 방향: 부원 전체 결과로 정한 타순, 훈련, 작전과 그 유지율</li></ul>
     <p class="small">화면의 부원과 응답은 예시 설문이다(실제 부원 아님).</p>`);
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   await wait(4600);
   await card('');
   await wait(900);
 
-  // 장면 1: H01의 설문 입력 방식을 보여 준다.
-  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다');
+  // 장면 1: H01의 설문 표와 점수별 행동 기준을 보여 준다.
+  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다. 칸 색은 리그 안 위치다(파랑 낮음, 빨강 높음)');
   await hover('#roster', 900);
-  await click(rater(1), 900);
-  await click(rater(2), 900);
-  await click(rater(0), 700);
-  await cap('문항에 마우스를 올리면 점수별 행동 기준이 보인다. 점수는 상대 팀 선수들과 비교한 위치다');
-  await hover('#survey tr[data-item="s_eye"] td.item', 2600);
-  await hover('#survey tr[data-item="s_speed"] td.item', 2600);
+  await hover(cell('s_contact', 0), 900);
+  await hover(cell('s_power', 1), 1100);
+  await hover(cell('s_speed', 2), 1400);
+  await cap('칸을 고르면 아래에서 점수를 고칠 수 있고, 그 문항의 점수별 행동 기준이 함께 보인다');
+  await click(cell('s_eye', 1), 1000);
+  await hover('#anchors', 2600);
 
   // 장면 2: 세 명의 평균 점수로 낸 유형 확률을 보여 준다.
-  await cap('세 명의 평균 점수를 설문 연결 모델에 넣으면 유형 확률이 나온다. H01은 단타·주루형 78%');
-  await hover('#survey tr[data-item="s_speed"] td.num:last-child', 1200);
-  await hover('#type-title', 1400);
-  await hover('#probs li:nth-child(2)', 2600);
+  await cap('세 명의 평균을 설문 연결 모델에 넣으면 유형 확률이 나온다. H01은 단타·주루형 78%');
+  await hover('#survey tbody tr:nth-child(5) .avg', 1200);
+  await hover('#flow', 1400);
+  await hover('#probs tr:nth-child(2)', 2400);
+  await hover('#premise', 1800);
 
   // 장면 3: 닮은 목표 시즌과 리그 필터를 보여 준다.
-  await cap('같은 유형에서 성적 상위 20%인 프로 시즌 가운데 설문 문항이 가장 가까운 시즌을 목표로 고른다');
-  await hover('#target-main', 4200);
+  await cap('같은 유형에서 성적 상위 20%인 프로 시즌 가운데 설문이 가장 닮은 시즌을 목표로 고른다');
+  await hover('#target-main .target-name', 3600);
   await cap('리그를 KBO로 좁히면 LG 신민재의 2025 시즌이 목표가 된다');
-  await click(league('KBO'), 3600);
-  await click(league('전체'), 1200);
+  await click(league('KBO'), 3400);
+  await click(league('all'), 1200);
 
   // 장면 4: 목표 시즌과 비교한 발전 방향을 보여 준다.
-  await cap('목표 시즌과 문항별 리그 백분위를 비교해 차이가 큰 능력을 키울 능력으로 고른다');
+  await cap('목표 시즌과 문항별 백분위를 비교해 차이가 큰 것을 키울 능력으로 고른다. H01은 장타력');
   await hover('#growth-summary', 2200);
-  await hover('#bars li[data-item="s_power"]', 3400);
+  await hover('#growth tbody tr:nth-child(3)', 3200);
 
   // 장면 5: H03의 응답을 바꾸면 유형과 목표 시즌이 함께 바뀌는 것을 보여 준다.
   await cap('H03은 공을 잘 보는 장타자로, 선구형에 가깝다');
-  await click(member('H03'), 3000);
+  await click(member('H03'), 2800);
   await cap('세 명이 모두 "초구부터 적극적으로 치고 공을 오래 보지 않는다"고 답을 바꿔 보면');
   for (const r of [0, 1, 2]) {
-    await click(rater(r), 450);
-    await click(score('s_aggr', 5), 450);
-    await click(score('s_patience', 1), 650);
+    await click(cell('s_aggr', r), 300);
+    await click(score(5), 450);
+    await click(cell('s_patience', r), 300);
+    await click(score(1), 600);
   }
   await cap('유형이 적극 스윙형(81%)으로 바뀌고, 목표 시즌은 NC 박건우의 2023 시즌, 키울 능력은 안타 생산이 된다');
   await hover('#type-title', 2000);
-  await hover('#target-main', 2200);
-  await hover('#growth-summary', 2400);
+  await hover('#target-main .target-name', 2000);
+  await hover('#growth tbody tr:nth-child(4)', 2400);
   await click('#reset', 1200);
 
   // 장면 6: 투수 P01의 체력 응답을 바꿔 같은 흐름을 보여 준다.
   await cap('투수도 같은 방식이다. P01은 구위와 체력이 좋은 삼진형 에이스에 가깝다');
-  await click('#group-switch label:has-text("투수")', 1200);
-  await click(member('P01'), 1200);
+  await click('#group-switch [data-group="pitcher"]', 1200);
   await hover('#type-title', 1600);
-  await hover('#target-main', 1800);
-  await cap('세 명이 모두 체력을 1점으로 낮추면 짧게 던지는 맞혀 잡는 불펜에 가까워진다');
+  await hover('#target-main .target-name', 1600);
+  await cap('세 명이 모두 체력을 1점으로 낮추면 짧게 던지는 맞혀 잡는 불펜(80%)에 가까워진다');
   for (const r of [0, 1, 2]) {
-    await click(rater(r), 450);
-    await click(score('s_stamina', 1), 650);
+    await click(cell('s_stamina', r), 300);
+    await click(score(1), 600);
   }
-  await hover('#type-title', 2200);
+  await hover('#type-title', 2000);
   await cap('KBO로 좁히면 KT 박영현의 2023 시즌이 목표가 되고, 키울 능력은 체력이다');
-  await click(league('KBO'), 3000);
-  await hover('#growth-summary', 2600);
+  await click(league('KBO'), 2600);
+  await hover('#growth-summary', 2400);
+
+  // 장면 7: 팀 방향 탭에서 부원 전체 결과로 정한 방향과 유지율을 보여 준다.
+  await cap('팀 방향 탭은 예시 야구부 17명 전체로 미리 계산한 타순, 훈련, 작전, 투수 운용이다');
+  await click('#tab-team', 1600);
+  await hover('#team-lineup tbody tr:nth-child(1)', 1600);
+  await hover('#team-strategy tbody tr:nth-child(3)', 1800);
+  await cap('설문을 조금씩 흔들어도 80% 이상 같은 결론이 나오는 것만 방향으로 제시하고, 나머지는 참고로 둔다');
+  await hover('#team-summary tbody tr:nth-child(1)', 1600);
+  await hover('#team-summary tbody tr:nth-child(4)', 1600);
+  await hover('#team-summary tbody tr:nth-child(8)', 2400);
 
   // 끝 안내 화면으로 정리한다.
   await cap('');
   await card(`<h1>정리</h1>
     <ul><li>설문 세 명의 평균 점수로 유형 확률을 낸다(평가자 3명 기준 정확도 75%)</li>
-    <li>같은 유형에서 성적 상위 20%인 프로 시즌 중 가장 닮은 시즌을 목표로 삼는다</li>
-    <li>목표 시즌과의 문항 차이로 키울 능력을 정한다</li></ul>
+    <li>같은 유형에서 성적 상위 20%인 프로 시즌 중 가장 닮은 시즌을 목표로 삼고, 문항 차이로 키울 능력을 정한다</li>
+    <li>부원 전체 결과로 정한 팀 방향은 유지율 80% 이상인 결론만 방향으로 제시한다</li></ul>
     <p class="small">전제: 설문 점수가 프로 리그 안 백분위에 대응한다. 기록지 없이 설문만으로 계산한다.</p>`);
   await wait(5700);
 

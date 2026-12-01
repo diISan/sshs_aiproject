@@ -3,100 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>선수 유형 데모</title>
-  <meta name="description" content="부원 설문으로 선수 유형을 정하고, 같은 유형에서 잘한 프로 시즌과 비교해 발전 방향을 보여 주는 발표 데모">
+  <title>선수 유형 분석 데모</title>
+  <meta name="description" content="부원 설문으로 선수 유형을 정하고, 같은 유형에서 잘한 프로 시즌과 비교해 키울 능력을 찾고, 팀 방향을 보여 주는 발표 데모">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <h1>선수 유형 분석</h1>
-      <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
-    </div>
-    <div class="seg seg-lg" role="radiogroup" aria-label="선수 구분" id="group-switch">
-      <label><input type="radio" name="group" value="hitter" checked><span>타자</span></label>
-      <label><input type="radio" name="group" value="pitcher"><span>투수</span></label>
-    </div>
-    <div class="status">
-      <span class="tag tag-example">예시 설문 · 실제 부원 아님</span>
-      <span class="model-name" id="model-name"></span>
-    </div>
+    <p class="title"><b>선수 유형 분석</b><span>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</span></p>
+    <nav class="tabs" role="tablist" aria-label="화면">
+      <button type="button" role="tab" id="tab-person" aria-controls="view-person" aria-selected="true">개인 결과</button>
+      <button type="button" role="tab" id="tab-team" aria-controls="view-team" aria-selected="false" tabindex="-1">팀 방향</button>
+    </nav>
+    <p class="example">예시 설문 · 가상 부원 17명</p>
   </header>
 
-  <div class="problem">
-    <p>우리 야구부는 경기 기록이 거의 없어, 부원 세 명의 설문으로 유형을 정하고 같은 유형의 잘한 프로 시즌과 비교해 키울 능력을 찾는다.</p>
-    <ol class="steps" aria-label="진행 순서">
-      <li>설문</li>
-      <li>유형</li>
-      <li>목표 시즌·발전 방향</li>
-    </ol>
-  </div>
-
-  <main class="layout">
-    <section class="panel panel-input" aria-labelledby="input-title">
-      <div class="panel-head">
-        <h2 id="input-title">설문</h2>
-        <button type="button" class="btn-quiet" id="reset">예시 응답으로 되돌리기</button>
+  <main id="view-person" role="tabpanel" aria-labelledby="tab-person">
+    <div class="subbar">
+      <div class="seg" role="radiogroup" aria-label="선수 구분" id="group-switch">
+        <button type="button" role="radio" data-group="hitter" aria-checked="true">타자</button>
+        <button type="button" role="radio" data-group="pitcher" aria-checked="false" tabindex="-1">투수</button>
       </div>
+      <div class="roster" role="radiogroup" aria-label="부원" id="roster"></div>
+      <button type="button" class="link-btn" id="reset" disabled>예시 응답으로 되돌리기</button>
+    </div>
 
-      <div class="roster" id="roster" role="radiogroup" aria-label="부원 선택"></div>
-      <p class="member-note" id="member-note"></p>
+    <div class="person">
+      <section class="survey-col" aria-labelledby="survey-title">
+        <h2 id="survey-title"></h2>
+        <p class="role" id="member-role"></p>
+        <table class="grid survey" id="survey">
+          <thead>
+            <tr><th scope="col">문항</th><th scope="col" class="num">자기평가</th><th scope="col" class="num">동료 1</th><th scope="col" class="num">동료 2</th><th scope="col" class="num">평균</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="editor" id="editor">
+          <p class="editor-head" id="editor-head"></p>
+          <div class="score-btns" role="radiogroup" id="score-btns" aria-labelledby="editor-head"></div>
+          <ol class="anchors" id="anchors"></ol>
+          <p class="hint">칸을 누르고 1~5를 고르거나 숫자 키를 누른다. 방향키로 칸을 옮긴다.</p>
+        </div>
+      </section>
 
-      <div class="rater-tabs" role="tablist" aria-label="평가자" id="rater-tabs"></div>
-
-      <table class="survey" id="survey">
-        <thead>
-          <tr>
-            <th scope="col">문항</th>
-            <th scope="col" id="score-col">점수</th>
-            <th scope="col" class="num">세 명</th>
-            <th scope="col" class="num">평균</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <p class="anchor" id="anchor" aria-live="polite"></p>
-    </section>
-
-    <section class="panel panel-result" aria-labelledby="type-title">
-      <div class="type-head">
-        <h2 id="type-title" aria-live="polite"></h2>
-        <p class="type-desc" id="type-desc"></p>
-      </div>
-      <ol class="probs" id="probs" aria-label="유형 확률"></ol>
-
-      <div class="result-grid">
-        <div class="target" aria-labelledby="target-title">
-          <div class="sub-head">
-            <h3 id="target-title">닮은 목표 시즌</h3>
-            <div class="seg seg-sm" role="radiogroup" aria-label="리그" id="league-switch">
-              <label><input type="radio" name="league" value="all" checked><span>전체</span></label>
-              <label><input type="radio" name="league" value="KBO"><span>KBO</span></label>
-              <label><input type="radio" name="league" value="MLB"><span>MLB</span></label>
-            </div>
+      <section class="result-col" aria-labelledby="type-title">
+        <div class="result-top">
+          <div class="verdict">
+            <h2 id="type-title" aria-live="polite"></h2>
+            <p class="type-desc" id="type-desc"></p>
+            <p class="premise" id="premise"></p>
           </div>
-          <p class="hint">같은 유형 성적 상위 20% 중 나와 가장 닮은 시즌</p>
-          <div class="target-main" id="target-main"></div>
-          <div class="target-alts" id="target-alts"></div>
+          <div class="probs-box">
+            <p class="flow" id="flow"></p>
+            <table class="probs" id="probs"><tbody></tbody></table>
+          </div>
         </div>
 
-        <div class="growth" aria-labelledby="growth-title">
-          <div class="sub-head">
-            <h3 id="growth-title">발전 방향</h3>
-            <div class="legend" aria-hidden="true">
-              <span><i class="mk mk-me"></i>나</span>
-              <span><i class="mk mk-target"></i>목표 시즌</span>
+        <div class="result-bottom">
+          <div class="target">
+            <div class="block-head">
+              <h3>목표 시즌</h3>
+              <div class="seg seg-sm" role="radiogroup" aria-label="리그" id="league-switch">
+                <button type="button" role="radio" data-league="all" aria-checked="true">전체</button>
+                <button type="button" role="radio" data-league="KBO" aria-checked="false" tabindex="-1">KBO</button>
+                <button type="button" role="radio" data-league="MLB" aria-checked="false" tabindex="-1">MLB</button>
+              </div>
             </div>
+            <p class="block-note">같은 유형 성적 상위 20% 중 가장 닮은 프로 시즌<br>비교 범위: KBO 2023~2026, MLB 2015~2025</p>
+            <div id="target-main"></div>
+            <p class="alts" id="target-alts"></p>
           </div>
-          <p class="growth-summary" id="growth-summary"></p>
-          <ul class="bars" id="bars"></ul>
-          <p class="axis-note" id="axis-note"></p>
+
+          <div class="growth">
+            <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>낮음</span><i></i><span>높음</span></p></div>
+            <p class="growth-summary" id="growth-summary"></p>
+            <table class="grid growth-table" id="growth">
+              <thead><tr><th scope="col">문항</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="block-note" id="growth-note"></p>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer class="foot" id="foot"></footer>
+  <main id="view-team" role="tabpanel" aria-labelledby="tab-team" hidden>
+    <div class="team-head">
+      <h2>팀 방향 <span>예시 야구부 타자 12명, 투수 5명</span></h2>
+      <div class="team-notes"><p id="team-note"></p><p id="team-keep"></p></div>
+    </div>
+    <div class="team">
+      <section aria-labelledby="sum-title">
+        <h3 id="sum-title">결론과 유지율</h3>
+        <table class="grid" id="team-summary">
+          <thead><tr><th scope="col">결론</th><th scope="col" class="num">유지율</th><th scope="col">판단</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h3 class="sub">능력별 훈련 효과</h3>
+        <table class="grid" id="team-training">
+          <thead><tr><th scope="col">문항</th><th scope="col">선발 9명이 1점 올리면</th><th scope="col" class="num">9이닝 득점</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <section aria-labelledby="lineup-title">
+        <h3 id="lineup-title">추천 타순</h3>
+        <table class="grid" id="team-lineup">
+          <thead><tr><th scope="col" class="num">타순</th><th scope="col">부원</th><th scope="col">유형</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="block-note" id="lineup-note"></p>
+      </section>
+      <section aria-labelledby="strategy-title">
+        <h3 id="strategy-title">작전 성향</h3>
+        <table class="grid" id="team-strategy">
+          <thead><tr><th scope="col">작전</th><th scope="col" class="num">9이닝 득점</th><th scope="col" class="num">기본 대비</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h3 class="sub">투수 운용</h3>
+        <table class="grid" id="team-pitchers">
+          <thead><tr><th scope="col">순서</th><th scope="col">투수</th><th scope="col">유형</th><th scope="col" class="num">9이닝 실점</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
 
   <script src="data/model_b.js"></script>
   <script src="data/demo_data.js"></script>

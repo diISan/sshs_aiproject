@@ -1,4 +1,4 @@
-"""발표 데모(demo/index.html)가 읽는 모델 B 계수와 예시 설문, 목표 시즌 후보를 서버 없이 열 수 있는 자바스크립트 파일(window 변수)로 내보낸다.
+"""발표 데모(demo/index.html)가 읽는 모델 B 계수와 예시 설문, 목표 시즌 후보, 팀 방향을 서버 없이 열 수 있는 자바스크립트 파일(window 변수)로 내보낸다.
 
 사용법 (저장소 루트에서)
   python scripts/demo/export_demo_data.py
@@ -55,6 +55,12 @@ ITEMS = {
 EXTRA = {"hitter": {"s_aggr": "first_swing_pct", "s_patience": "pitches_pa_pct"}, "pitcher": {"s_count": "three_ball_pct"}}
 
 KBO_TEAM = {"HH": "한화", "HT": "KIA", "KT": "KT", "LG": "LG", "LT": "롯데", "NC": "NC", "OB": "두산", "SK": "SSG", "SS": "삼성", "WO": "키움"}
+# 화면에는 MLB 구단을 한국어 연고지 이름으로 적는다.
+MLB_KO = {"ARI": "애리조나", "ATH": "애슬레틱스", "ATL": "애틀랜타", "BAL": "볼티모어", "BOS": "보스턴", "CHC": "시카고 컵스",
+          "CWS": "시카고 화이트삭스", "CIN": "신시내티", "CLE": "클리블랜드", "COL": "콜로라도", "DET": "디트로이트", "HOU": "휴스턴",
+          "KC": "캔자스시티", "LAA": "LA 에인절스", "LAD": "LA 다저스", "MIA": "마이애미", "MIL": "밀워키", "MIN": "미네소타",
+          "NYM": "뉴욕 메츠", "NYY": "뉴욕 양키스", "OAK": "오클랜드", "PHI": "필라델피아", "PIT": "피츠버그", "SD": "샌디에이고",
+          "SEA": "시애틀", "SF": "샌프란시스코", "STL": "세인트루이스", "TB": "탬파베이", "TEX": "텍사스", "TOR": "토론토", "WSH": "워싱턴"}
 MLB_TEAM = {"ANA": "LAA", "CHA": "CWS", "CHN": "CHC", "KCA": "KC", "LAN": "LAD", "NYA": "NYY", "NYN": "NYM", "SDN": "SD",
             "SFN": "SF", "SLN": "STL", "TBA": "TB", "WAS": "WSH", "FLO": "MIA"}
 
@@ -130,6 +136,8 @@ def ideal_pool(group, items):
     for r in df.itertuples(index=False):
         team = str(r.team)
         team = "/".join((KBO_TEAM if r.league == "KBO" else MLB_TEAM).get(t, t) for t in team.split("/"))
+        if r.league == "MLB":
+            team = "/".join(MLB_KO.get(t, t) for t in team.split("/"))
         row = {"league": r.league, "season": int(r.season), "name": r.name, "team": team, "type": int(r.type),
                "perf_pct": round(float(r.perf_pct), 3), "league_pct": round(float(r.league_pct), 3), "s": [round(float(getattr(r, i)), 3) for i in items]}
         if group == "hitter":
@@ -158,6 +166,39 @@ def example_survey():
     return roster
 
 
+def team_direction():
+    """예시 설문 전체로 미리 계산한 팀 방향(scripts/sim/scenarios.py 결과)과 잡음 속 유지율을 모은다."""
+    sc = ROOT / "results/scenarios"
+    summ = json.loads((sc / "summary.json").read_text(encoding="utf-8"))
+    tm = json.loads((ROOT / "results/team_map/summary.json").read_text(encoding="utf-8"))
+    ret = summ["retention"]
+    lineup = pd.read_csv(sc / "lineup.csv", encoding="utf-8-sig")
+    train = pd.read_csv(sc / "training_hitters.csv", encoding="utf-8-sig")
+    pit = pd.read_csv(sc / "pitchers.csv", encoding="utf-8-sig").sort_values("RA9")
+    strat = pd.read_csv(sc / "strategy.csv", encoding="utf-8-sig")
+    school = strat[strat.level == "school"].set_index("strategy")["runs_per9"]
+    top3 = [k.split(":") for k in summ["top3_training"]]
+    return {
+        "team_type": {"index": int(summ["team_type"]), "prob": summ["team_type_prob"][summ["team_type"]], "keep": ret["team_type_same"],
+                      "short": tm.get("short_types", [])},
+        "lineup": [{"slot": int(r.slot), "code": r.code, "type": r.type_ko} for r in lineup.itertuples()],
+        "lineup_runs": summ["lineup_runs_per9"], "keep_starters": ret["starters_same_share"],
+        "keep_top4": ret["top_order_1to4_same_set"],
+        "item_effect": [{"item": k, "label": ITEMS[k][0], "runs": v} for k, v in summ["item_effect"].items()],
+        "keep_item_top2": ret["item_top2_same_set"],
+        "player_top3": [{"code": c, "item": i, "label": ITEMS[i][0],
+                         "runs": float(train[(train.code == c) & (train.item == i)].delta_runs.iloc[0]),
+                         "keep": ret["top3_training_each_in_top3"][f"{c}:{i}"]} for c, i in top3],
+        "strategy": [{"key": k, "label": lab, "runs": float(school[k])}
+                     for k, lab in [("standard", "기본"), ("power", "강공"), ("small", "작전 야구(번트, 도루)")]],
+        "keep_small_worse": ret["small_worse_than_standard"], "keep_best_strategy": ret["best_strategy_same"],
+        "pitchers": [{"code": r.code, "type": TYPES["pitcher"][int(r.type)][0], "ra9": float(r.RA9)} for r in pit.itertuples()],
+        "keep_ace": ret["ace_same"], "pitcher_focus": ITEMS[summ["pitcher_focus"]][0], "keep_pitcher_focus": ret["pitcher_focus_same"],
+        "pro_training": ITEMS[summ["pro_level"]["item_focus"]][0],
+        "reps": ret["n_reps"],
+    }
+
+
 def main():
     """두 데이터 파일을 써서 demo/data/에 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -176,6 +217,7 @@ def main():
         "items": {k: {"label": v[0], "anchor": {"1": v[1], "3": v[2], "5": v[3]}, "better": v[4]} for k, v in ITEMS.items()},
         "pool": {g: {"items": widest[g], "rows": ideal_pool(g, widest[g])} for g in TYPES},
         "roster": example_survey(),
+        "team": team_direction(),
     }
     (OUT / "demo_data.js").write_text(
         "// 데모 데이터. scripts/demo/export_demo_data.py가 만든다. 예시 설문은 실제 부원이 아니다\n"
