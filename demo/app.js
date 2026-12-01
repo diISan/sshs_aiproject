@@ -25,7 +25,7 @@
   // 마지막 글자의 받침 여부로 조사를 고르며, 숫자는 한국어 읽기(영, 일, 이, ...)의 받침을 따른다.
   const DIGIT_FINAL = [true, true, false, true, false, false, true, true, true, false];
   function josa(word, withFinal, withoutFinal) {
-    const ch = String(word).trim().slice(-1);
+    const ch = String(word).trim().replace(/\([^)]*\)$/, "").trim().slice(-1);
     let has;
     if (/[0-9]/.test(ch)) has = DIGIT_FINAL[Number(ch)];
     else {
@@ -42,6 +42,19 @@
     const [a, b, u] = t < 0.5 ? [LOW, MID, t / 0.5] : [MID, HIGH, (t - 0.5) / 0.5];
     const c = a.map((v, i) => Math.round(v + (b[i] - v) * u));
     return `rgb(${c.join(",")})`;
+  }
+
+  // 성향 문항은 좋고 나쁨이 없으므로 흰색에서 회색으로만 진해지는 중립 색을 쓴다.
+  const GREY = [170, 177, 187];
+  function neutralColor(p) {
+    const t = Math.max(0, Math.min(1, p));
+    return `rgb(${MID.map((v, i) => Math.round(v + (GREY[i] - v) * t)).join(",")})`;
+  }
+  // 문항의 방향에 맞춰 칸 색을 고르며, 낮을수록 좋은 문항은 뒤집어 칠한다.
+  function itemColor(item, p) {
+    const b = D.items[item].better;
+    if (b === 0) return neutralColor(p);
+    return pcColor(b === -1 ? 1 - p : p);
   }
 
   // 설문 점수를 5등분 구간의 가운데 백분위로 읽는다(1점 0.1, 3점 0.5, 5점 0.9).
@@ -187,12 +200,12 @@
         const v = raters[r][item];
         const on = state.cell.item === item && state.cell.rater === ri;
         return `<td><button type="button" class="cell" data-item="${item}" data-rater="${ri}" aria-pressed="${on}" tabindex="${on ? 0 : -1}"` +
-          ` aria-label="${esc(meta.label)} ${rl} ${v}점" style="--pc:${pcColor(toPct(v))}">${v}</button></td>`;
+          ` aria-label="${esc(meta.label)} ${rl} ${v}점" style="--pc:${itemColor(item, toPct(v))}">${v}</button></td>`;
       }).join("");
       const avg = pred.mean[item];
       const rowOn = state.cell.item === item ? "is-row" : "";
       return `<tr class="${rowOn}"><td>${esc(meta.label)}</td>${cells}` +
-        `<td class="num avg" style="background:${pcColor(toPct(avg))}">${avg.toFixed(1)}</td></tr>`;
+        `<td class="num avg" style="background:${itemColor(item, toPct(avg))}">${avg.toFixed(1)}</td></tr>`;
     }).join("");
 
     const item = state.cell.item;
@@ -202,6 +215,9 @@
     $("#editor-head").innerHTML = `<b>${esc(meta.label)}</b>, ${rLabel} 점수 고치기`;
     $("#score-btns").innerHTML = [1, 2, 3, 4, 5].map((v) =>
       `<button type="button" role="radio" data-score="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}" aria-label="${v}점">${v}</button>`).join("");
+    $("#hint").textContent = state.group === "hitter"
+      ? "칸을 누르고 1~5나 숫자 키로 고친다. 초구 공략과 공을 오래 봄은 좋고 나쁨이 없는 성향이라 회색으로 칠한다."
+      : "칸을 누르고 1~5나 숫자 키로 고친다. 3볼 카운트에 몰림은 낮을수록 좋아서 적게 몰릴수록 빨강으로 칠한다.";
     $("#anchors").innerHTML = ["1", "3", "5"].map((k) =>
       `<li class="${Number(k) === cur ? "is-on" : ""}"><b>${k}점</b><span>${esc(meta.anchor[k])}</span></li>`).join("");
   }
@@ -215,6 +231,10 @@
     const n1 = typeName(g, k1), n2 = typeName(g, k2);
     if (p1 >= 0.5) {
       $("#type-title").innerHTML = `${code}의 유형은 <b>${esc(n1)}</b>에 가깝다`;
+      $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
+    } else if (p2 < 0.6 * p1) {
+      // 2위가 1위보다 한참 낮으면 두 유형 사이라고 하지 않고, 1위가 가장 크지만 확실하지 않다고 쓴다.
+      $("#type-title").innerHTML = `${code}는 <b>${esc(n1)}</b> 쪽이 가장 크지만(${pct(p1)}%) 확실하지 않다`.replace(`${code}는`, josa(code, "은", "는"));
       $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
     } else {
       const wa = josa(n1, "과", "와").slice(n1.length);
@@ -324,7 +344,7 @@
       text = `${esc(target.name)}의 ${target.season} 시즌과 비교하면 ${parts.join(" ")} 필요가 있다.`;
       if (pred.order[0][0] < 0.5) text = `${esc(typeName(g, pred.top))} 기준으로 ${text}`;
     } else if (strong.length === ability.length) {
-      text = `${esc(target.name)}의 ${target.season} 시즌과 비교하면 능력 문항이 모두 목표만큼이다.`;
+      text = `${esc(target.name)}의 ${target.season} 시즌과 비교하면 능력 문항이 모두 목표만큼이다. 리그를 바꾸거나 다른 후보와도 비교해 본다.`;
       strong.length = 0;
     } else {
       const big = ability.slice().sort((a, b) => b.gap - a.gap)[0];
@@ -346,8 +366,8 @@
       else if (r.gap <= 0) verdict = "목표 이상";
       else if (r.gap < SAME_MAX) verdict = "목표만큼";
       return `<tr class="${growSet.has(r.item) ? "is-grow" : ""}"><td>${esc(r.label)}</td>` +
-        `<td class="num pc" style="--pc:${pcColor(r.me)}">${pct(r.me)}</td>` +
-        `<td class="num pc" style="--pc:${pcColor(r.tg)}">${pct(r.tg)}</td><td>${verdict}</td></tr>`;
+        `<td class="num pc" data-k="${r.item}-me" style="--pc:${r.style ? neutralColor(r.me) : pcColor(r.me)}">${pct(r.me)}</td>` +
+        `<td class="num pc" data-k="${r.item}-tg" style="--pc:${r.style ? neutralColor(r.tg) : pcColor(r.tg)}">${pct(r.tg)}</td><td>${verdict}</td></tr>`;
     }).join("");
     $("#growth-note").textContent = g === "hitter"
       ? "숫자는 리그 안 백분위(50이 중간)이고, 설문 1점은 10, 5점은 90으로 읽는다."
@@ -365,6 +385,9 @@
     renderGrowth(pred, target);
   }
 
+  // 팀 표의 부원 코드는 누르면 그 부원의 개인 결과로 가는 링크다.
+  const codeLink = (code) => `<button type="button" class="code-link" data-goto="${code}">${code}</button>`;
+
   // 팀 방향 화면은 예시 설문 전체로 미리 계산한 값이라 한 번만 그린다.
   function renderTeam() {
     const T = D.team;
@@ -377,13 +400,27 @@
       `유지율은 응답을 하나씩 −1, 0, +1점 흔든 설문 ${T.reps}개에서 같은 결론이 나온 비율이다. 80% 이상이면 방향, 낮으면 참고다.`;
 
     const keep3 = T.player_top3.map((r) => pct(r.keep));
+    $("#team-title").textContent = `예시 야구부는 ${TEAM_TYPE[T.team_type.index]}에 가깝고, ${josa(T.item_effect.slice(0, 2).map((r) => r.label).join(", "), "을", "를")} 먼저 훈련한다`;
+    // 부원마다 처음 응답으로 판정한 유형을 세어 팀 결과가 어떤 부원들로 이루어졌는지 보여 준다.
+    $("#team-comp").innerHTML = ["hitter", "pitcher"].map((g) => {
+      const counts = D.types[g].map(() => 0);
+      D.roster.filter((m) => m.group === g).forEach((m) => {
+        const mean = {};
+        Object.keys(original[m.code].self).forEach((i) => { mean[i] = RATERS.reduce((a, [r]) => a + original[m.code][r][i], 0) / 3; });
+        const set = pickSet(g, Object.keys(mean));
+        const pr = softmax(logits(set, set.items.map((i) => mean[i])).map((v) => v / set.temperature));
+        counts[pr.indexOf(Math.max(...pr))] += 1;
+      });
+      const parts = counts.map((n, k) => [n, k]).filter(([n]) => n > 0).map(([n, k]) => `<span>${esc(typeName(g, k))} ${n}</span>`);
+      return `<p><b>${g === "hitter" ? "타자" : "투수"}</b> ${parts.join(", ")}</p>`;
+    }).join("");
     const top2 = T.item_effect.slice(0, 2).map((r) => r.label).join(", ");
     const small = T.strategy.find((s) => s.key === "small");
     const base = T.strategy.find((s) => s.key === "standard");
     const rows = [
       [`팀 유형: ${TEAM_TYPE[T.team_type.index]}`, T.team_type.keep],
       ["선발 타자 9명(추천 타순 표)", T.keep_starters],
-      [`${small.label}은 기본보다 득점이 적다`, T.keep_small_worse],
+      [`${josa(small.label, "은", "는")} 기본보다 득점이 적다`, T.keep_small_worse],
       [`먼저 훈련할 능력은 ${top2}`, T.keep_item_top2],
       [`1선발은 ${T.pitchers[0].code}`, T.keep_ace],
       ["기본 작전이 강공보다 낫다", T.keep_best_strategy],
@@ -401,7 +438,7 @@
       `<td class="num">+${f2(r.runs)}</td></tr>`).join("");
 
     $("#team-lineup tbody").innerHTML = T.lineup.map((r) =>
-      `<tr><td class="num">${r.slot}</td><td>${r.code}</td><td>${esc(r.type)}</td></tr>`).join("");
+      `<tr><td class="num">${r.slot}</td><td>${codeLink(r.code)}</td><td>${esc(r.type)}</td></tr>`).join("");
     $("#lineup-note").textContent =
       `9이닝 기대 득점 ${f2(T.lineup_runs)}점(학교 수준 가정). 선발 9명은 유지율 ${P(T.keep_starters)}로 방향, 1~4번의 구성은 ${P(T.keep_top4)}로 참고다.`;
 
@@ -410,7 +447,7 @@
       `<td class="num">${s.key === "standard" ? "기준" : (s.runs - base.runs).toFixed(2).replace("-", "−")}</td></tr>`).join("");
 
     $("#team-pitchers tbody").innerHTML = T.pitchers.map((p, i) =>
-      `<tr class="${i === 0 ? "is-top" : ""}"><td>${i + 1}</td><td>${p.code}</td><td>${esc(p.type)}</td><td class="num">${f2(p.ra9)}</td></tr>`).join("");
+      `<tr class="${i === 0 ? "is-top" : ""}"><td>${i + 1}</td><td>${codeLink(p.code)}</td><td>${esc(p.type)}</td><td class="num">${f2(p.ra9)}</td></tr>`).join("");
   }
 
   // 화면 탭을 바꾼다.
@@ -424,12 +461,32 @@
     });
   }
 
-  // 점수를 바꾸고 다시 그린 뒤 같은 자리에 포커스를 둔다.
+  // 결과에서 바뀐 값을 찾기 위해 지금 보이는 값을 모은다.
+  function snapshot() {
+    const m = new Map();
+    m.set("#type-title", $("#type-title").textContent);
+    m.set("#target-main .target-name", ($("#target-main .target-name") || {}).textContent);
+    document.querySelectorAll("#probs tbody tr").forEach((tr, k) => m.set(`#probs tbody tr:nth-child(${k + 1})`, tr.querySelector(".pval").textContent));
+    document.querySelectorAll("#growth td.pc").forEach((td) => m.set(`#growth td[data-k="${td.dataset.k}"]`, td.textContent));
+    return m;
+  }
+
+  // 점수를 바꾼 뒤 결과에서 달라진 값만 잠깐 테두리로 표시해, 무엇이 바뀌었는지 보이게 한다.
   function setScore(v) {
     const code = state.code[state.group];
+    const before = snapshot();
     state.answers[code][RATERS[state.cell.rater][0]][state.cell.item] = v;
     state.target = 0;
     renderPerson();
+    const after = snapshot();
+    after.forEach((val, sel) => {
+      if (before.get(sel) === val) return;
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.classList.remove("is-changed");
+      void el.offsetWidth;
+      el.classList.add("is-changed");
+    });
   }
 
   // 고른 칸을 옮긴다.
@@ -443,14 +500,15 @@
   }
 
   // 방향키로 라디오 버튼 묶음 안을 옮기는 표준 동작이다.
-  function radioKeys(box, onPick) {
+  function radioKeys(box, onPick, wrap = true) {
     box.addEventListener("keydown", (e) => {
       if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)) return;
       const btns = [...box.querySelectorAll('[role="radio"]')];
       const i = btns.indexOf(document.activeElement);
       if (i < 0) return;
       e.preventDefault();
-      const next = btns[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : btns.length - 1)) % btns.length];
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
+      const next = wrap ? btns[(i + step + btns.length) % btns.length] : btns[Math.max(0, Math.min(btns.length - 1, i + step))];
       onPick(next);
       const again = box.querySelector(`[role="radio"][aria-checked="true"]`);
       if (again) again.focus();
@@ -469,6 +527,7 @@
     if (!b || !b.dataset.group || b.dataset.group === state.group) return;
     state.group = b.dataset.group;
     state.target = 0;
+    state.league = "all";
     state.cell = { item: null, rater: 0 };
     renderPerson();
   };
@@ -519,16 +578,22 @@
     if (again) again.focus();
   };
   $("#score-btns").addEventListener("click", (e) => pickScore(e.target.closest("button")));
-  radioKeys($("#score-btns"), pickScore);
+  radioKeys($("#score-btns"), pickScore, false);
 
   // 개인 결과 화면에서는 숫자 키 1~5로 고른 칸의 점수를 바꾼다.
   document.addEventListener("keydown", (e) => {
     if (state.view !== "person" || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!/^[1-5]$/.test(e.key)) return;
-    const inSurvey = document.activeElement && document.activeElement.classList.contains("cell");
+    const a = document.activeElement;
+    const inSurvey = a && a.closest && a.closest("#survey");
+    const inScore = a && a.closest && a.closest("#score-btns");
+    if (!inSurvey && !inScore) return;
+    e.preventDefault();
     setScore(Number(e.key));
-    const b = document.querySelector(`#survey .cell[data-item="${state.cell.item}"][data-rater="${state.cell.rater}"]`);
-    if (b && inSurvey) b.focus();
+    const b = inSurvey
+      ? document.querySelector(`#survey .cell[data-item="${state.cell.item}"][data-rater="${state.cell.rater}"]`)
+      : document.querySelector(`#score-btns [data-score="${e.key}"]`);
+    if (b) b.focus();
   });
 
   $("#reset").addEventListener("click", () => {
@@ -541,6 +606,20 @@
     if (!b) return;
     state.target = Number(b.dataset.target);
     renderPerson();
+  });
+
+  $("#view-team").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-goto]");
+    if (!b) return;
+    const m = member(b.dataset.goto);
+    state.group = m.group;
+    state.code[m.group] = m.code;
+    state.target = 0;
+    state.league = "all";
+    renderPerson();
+    setView("person");
+    const again = document.querySelector(`#roster [data-code="${m.code}"]`);
+    if (again) again.focus();
   });
 
   renderPerson();

@@ -29,7 +29,7 @@
 
     <div class="person">
       <section class="survey-col" aria-labelledby="survey-title">
-        <h2 id="survey-title"></h2>
+        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" aria-hidden="true"><span>낮음</span><i></i><span>높음</span></p></div>
         <p class="role" id="member-role"></p>
         <table class="grid survey" id="survey">
           <thead>
@@ -41,7 +41,7 @@
           <p class="editor-head" id="editor-head"></p>
           <div class="score-btns" role="radiogroup" id="score-btns" aria-labelledby="editor-head"></div>
           <ol class="anchors" id="anchors"></ol>
-          <p class="hint">칸을 누르고 1~5를 고르거나 숫자 키를 누른다. 방향키로 칸을 옮긴다.</p>
+          <p class="hint" id="hint"></p>
         </div>
       </section>
 
@@ -75,7 +75,7 @@
 
           <div class="growth">
             <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>낮음</span><i></i><span>높음</span></p></div>
-            <p class="growth-summary" id="growth-summary"></p>
+            <p class="growth-summary" id="growth-summary" aria-live="polite"></p>
             <table class="grid growth-table" id="growth">
               <thead><tr><th scope="col">문항</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
               <tbody></tbody>
@@ -89,7 +89,7 @@
 
   <main id="view-team" role="tabpanel" aria-labelledby="tab-team" hidden>
     <div class="team-head">
-      <h2>팀 방향 <span>예시 야구부 타자 12명, 투수 5명</span></h2>
+      <h2 id="team-title"></h2>
       <div class="team-notes"><p id="team-note"></p><p id="team-keep"></p></div>
     </div>
     <div class="team">
@@ -112,6 +112,8 @@
           <tbody></tbody>
         </table>
         <p class="block-note" id="lineup-note"></p>
+        <h3 class="sub">부원 유형 구성 <span class="h3-note">타자 12명, 투수 5명</span></h3>
+        <div class="comp" id="team-comp"></div>
       </section>
       <section aria-labelledby="strategy-title">
         <h3 id="strategy-title">작전 성향</h3>
