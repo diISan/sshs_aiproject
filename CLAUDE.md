@@ -33,11 +33,15 @@ docs/devlog/    개발로그 양식과 분담 기록
 docs/survey/    설문 문항과 프로 지표 대응표
 docs/features.md  정리된 피처 표의 정의, 보정 방법, 검증 결과
 docs/model_a.md   모델 A 입력 버전, 방법, 선택 규칙, 결과
-data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외)
-scripts/data/   수집·가공 스크립트, build_features.py, check_features.py(피처 검증)
-scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py
-notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06 이찬율, 07 공통)
-results/        그림·표. model_a/는 버전별 모델 A 결과, feature_checks/는 피처 검증, baseline_6features/는 이전 기준선
+docs/model_b.md   모델 B 문항 묶음, 가상 설문, 모델 비교, 결과
+docs/simulator.md 시뮬레이터, 갈래 1·2, 종합 방향, 순위 유지율
+data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외). example/은 예시 설문, processed/sim/은 진루 규칙
+scripts/data/   수집·가공 스크립트, build_features.py, check_features.py(피처 검증), example_survey.py(예시 설문)
+scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py, model_b.py(모델 B 평가·배포·설문 변환), model_b_figures.py
+scripts/sim/    simulator.py(시뮬레이터·검증), team_map.py(갈래 1), scenarios.py(갈래 2·종합·순위 유지율), sim_figures.py
+notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06은 이찬율 담당이었으나 12/1 윤이산 쪽에서 작성, 07 공통)
+results/        그림·표. model_a/·model_b/는 모델 결과, simulator/·team_map/·scenarios/는 시뮬레이터와 갈래 1·2, feature_checks/는 피처 검증, baseline_6features/는 이전 기준선
+supplementary/  다른 브랜치에서 옮긴 보조 자료(DeepAA, 기준선 잠재공간 그림, 데모 기획). scripts/make_supplementary_zip.py로 zip을 만든다
 archive/        방향 전환 전 산출물(이찬율의 NBA 모델 A), 모델 A 4유형 시험판
 ```
 
@@ -82,7 +86,7 @@ BUILD_CACHE=~/pa_cache.pkl python scripts/data/build_features.py   # 반복 실�
 - 코드 셀은 절마다 2~3개로 두고, 주석은 코드 단락의 역할만 짚는 정도로 담백하게 쓴다.
 - 주석에 `# -----` 같은 구분선이나 `[과제 1]` 같은 대괄호 라벨을 쓰지 않고 자연스러운 문장으로 쓴다.
 - 그림의 축과 제목은 영어로, 마크다운 설명과 주석은 한국어로 쓴다.
-- 04~07번 노트북과 시뮬레이터 코드는 이찬율 담당이다. 수정이 필요하면 직접 고치지 말고 제안으로 남긴다.
+- 04~07번 노트북과 시뮬레이터 코드는 원래 이찬율 담당이었으나, 12/1부터 이찬율이 다른 일을 맡아 윤이산 쪽에서 작성하고 고친다.
 
 ## 글쓰기 규칙
 
