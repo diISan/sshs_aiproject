@@ -280,8 +280,8 @@
     $("#editor-head").innerHTML = `<b>${esc(meta.label)}</b> ${rLabel}`;
     $("#score-btns").innerHTML = [1, 2, 3, 4, 5].map((v) =>
       `<button type="button" role="radio" data-score="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}" aria-label="${v}점">${v}</button>`).join("");
-    $("#anchors").innerHTML = ["1", "3", "5"].map((k) =>
-      `<li class="${Number(k) === cur ? "is-on" : ""}"><b>${k}점</b><span>${esc(meta.anchor[k])}</span></li>`).join("");
+    $("#anchors tbody").innerHTML = `<tr>${["1", "3", "5"].map((k) =>
+      `<td class="${Number(k) === cur ? "is-on" : ""}">${esc(meta.anchor[k])}</td>`).join("")}</tr>`;
   }
 
   // 기록 한 줄(입력 칸)과 문항 환산표를 그린다. 입력 중에는 입력 칸을 다시 만들지 않는다.
@@ -325,7 +325,7 @@
       ["유형", type],
       ["특징", esc(D.types[g][k1].desc)],
       ["판정 자료", source],
-      ["정확도", s.accuracy_mid3 != null ? `${pct(s.accuracy_mid3)}% <span class="dim">(설문 3명 기준)</span>` : "–"],
+      ["정확도", s.accuracy_mid3 != null ? `<span title="설문 평가자 3명 기준. 기록 판정은 검증하지 않음">${pct(s.accuracy_mid3)}%</span>` : "–"],
     ];
     if (edited(code)) {
       const op = predictOriginal(code);
