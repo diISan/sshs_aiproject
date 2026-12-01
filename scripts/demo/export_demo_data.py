@@ -166,6 +166,86 @@ def example_survey():
     return roster
 
 
+# 기록 입력을 설문 문항 점수로 바꿀 때 쓰는 지표다. 학교 기록을 시뮬레이터의 학교 수준 가정(scripts/sim/simulator.py LEVELS)으로 나눠
+# 프로 기준으로 바꾸고, 표본이 작으면 KBO 평균 쪽으로 줄인 뒤 KBO 규정 선수 안 위치로 읽는다.
+RECORD_METRICS = {
+    "hitter": {"K": "so", "BB": "bb", "XBH": "xbh", "BABIP": "babip", "SB": "sb_att", "3B": "triple"},
+    "pitcher": {"K": "so", "BB": "bb", "IPG": "ip_per_g"},
+}
+SCHOOL_MULT = {"K": 1.1, "BB": 1.5, "2B": 0.9, "3B": 1.5, "HR": 0.35, "SB": 1.5}
+IPG_PRIOR_GAMES = 2
+
+
+def record_reference(group):
+    """KBO 규정 선수-시즌의 지표 분포(분위수 101개), 평균, 경험적 베이즈 축소 강도를 계산한다."""
+    t = pd.read_csv(MODEL_DIR / f"{group}_types.csv", dtype={"player_id": str})
+    t = t[t["league"] == "KBO"][["league", "season", "player_id"]]
+    f = pd.read_csv(FEAT / f"{group}_season.csv", dtype={"player_id": str}, low_memory=False)
+    d = t.merge(f, on=["league", "season", "player_id"], how="left")
+    if group == "hitter":
+        n = d["PA"]
+        vals = {"K": (d["so"], n), "BB": (d["ubb"] + d["ibb"] + d["hbp"], n), "XBH": (d["double"] + d["triple"] + d["hr"], n),
+                "BABIP": (d["babip"], d["AB"] - d["n_so"] - d["n_hr"] + d["n_sf"]),
+                "SB": (d["sb_att"], d["n_single"] + d["n_ubb"] + d["n_ibb"] + d["n_hbp"]), "3B": (d["triple"], n)}
+    else:
+        n = d["TBF"]
+        vals = {"K": (d["so"], n), "BB": (d["ubb"] + d["ibb"] + d["hbp"], n), "IPG": (d["ip_per_g"], d["G"])}
+    ref = {}
+    for key, (x, w) in vals.items():
+        ok = x.notna() & w.notna() & (w > 0)
+        x, w = x[ok].astype(float), w[ok].astype(float)
+        m = float(np.average(x, weights=w))
+        if key == "IPG":
+            k = IPG_PRIOR_GAMES
+        else:
+            # 관측 분산에서 표집 분산을 빼 실력 분산을 구하고, 베타-이항의 사전 표본 크기 k = m(1-m)/실력 분산 - 1로 둔다.
+            v_true = max(float(x.var()) - float((m * (1 - m) / w).mean()), 1e-6)
+            k = max(m * (1 - m) / v_true - 1, 1.0)
+        ref[key] = {"mean": round(m, 5), "k": round(k, 1), "q": np.quantile(x, np.linspace(0, 1, 101)).round(5).tolist()}
+    if group == "hitter":
+        # 주력 문항은 도루 시도율과 3루타 비율의 백분위 평균을 다시 백분위로 읽으므로(model_a.py survey_items) 그 평균의 분포도 둔다.
+        sb, tr = vals["SB"][0], vals["3B"][0]
+        ok = sb.notna() & tr.notna()
+        avg = (sb[ok].rank(pct=True) + tr[ok].rank(pct=True)) / 2
+        ref["SPEED"] = {"q": np.quantile(avg, np.linspace(0, 1, 101)).round(5).tolist()}
+    return ref
+
+
+def example_records(roster, ref):
+    """예시 부원의 의도한 백분위(school_roster_truth.csv)로 학교 한 시즌 분량의 가상 기록을 만든다(실제 기록이 아니다)."""
+    truth = pd.read_csv(ROOT / "data/example/school_roster_truth.csv", encoding="utf-8-sig").set_index("code")
+    rng = np.random.default_rng(20261201)
+    q = lambda g, key, p: float(np.interp(p * 100, np.arange(101), ref[g][key]["q"]))
+    # 장타는 KBO 평균 비중(2루타 약 62%, 홈런 약 30%)으로 나눈다.
+    for m in roster:
+        t = truth.loc[m["code"]]
+        if m["group"] == "hitter":
+            pa = int(rng.integers(38, 57))
+            k = rng.binomial(pa, min(q("hitter", "K", 1 - t.s_contact) * SCHOOL_MULT["K"], 0.6))
+            bb = rng.binomial(pa - k, min(q("hitter", "BB", t.s_eye) * SCHOOL_MULT["BB"] / (1 - k / pa), 0.5))
+            xbh = q("hitter", "XBH", t.s_power)
+            hr = rng.binomial(pa, xbh * 0.30 * SCHOOL_MULT["HR"])
+            sf = int(rng.integers(0, 2))
+            bip = max(pa - k - bb - hr - sf, 1)
+            hits = rng.binomial(bip, q("hitter", "BABIP", t.s_hit))
+            tr = min(rng.binomial(pa, q("hitter", "3B", t.s_speed) * SCHOOL_MULT["3B"]), hits)
+            db = min(rng.binomial(pa, xbh * 0.62 * SCHOOL_MULT["2B"]), hits - tr)
+            on1 = hits - db - tr + bb
+            att = rng.binomial(max(on1, 0), min(q("hitter", "SB", t.s_speed) * SCHOOL_MULT["SB"], 0.9))
+            sb = rng.binomial(att, 0.75)
+            m["record"] = {"PA": pa, "AB": pa - bb - sf, "H": int(hits + hr), "2B": int(db), "3B": int(tr), "HR": int(hr),
+                           "BB": int(bb), "SO": int(k), "SF": sf, "SB": int(sb), "CS": int(att - sb)}
+        else:
+            g = int(rng.integers(5, 9))
+            ipg = q("pitcher", "IPG", t.s_stamina)
+            outs = max(int(round(ipg * g * 3 * rng.uniform(0.85, 1.15))), g)
+            tbf = int(round(outs / 3 * 4.4))
+            so = rng.binomial(tbf, min(q("pitcher", "K", t.s_stuff) * SCHOOL_MULT["K"], 0.6))
+            bb = rng.binomial(tbf, min(q("pitcher", "BB", 1 - t.s_control) * SCHOOL_MULT["BB"], 0.4))
+            m["record"] = {"G": g, "IP": f"{outs // 3}.{outs % 3}", "TBF": tbf, "SO": int(so), "BB": int(bb)}
+    return roster
+
+
 def team_direction():
     """예시 설문 전체로 미리 계산한 팀 방향(scripts/sim/scenarios.py 결과)과 잡음 속 유지율을 모은다."""
     sc = ROOT / "results/scenarios"
@@ -217,9 +297,11 @@ def main():
         "types": {g: [{"name": n, "desc": d} for n, d in v] for g, v in TYPES.items()},
         "items": {k: {"label": v[0], "anchor": {"1": v[1], "3": v[2], "5": v[3]}, "better": v[4]} for k, v in ITEMS.items()},
         "pool": {g: {"items": widest[g], "rows": ideal_pool(g, widest[g])} for g in TYPES},
-        "roster": example_survey(),
         "team": team_direction(),
     }
+    ref = {g: record_reference(g) for g in TYPES}
+    data["record"] = {"ref": ref, "mult": SCHOOL_MULT}
+    data["roster"] = example_records(example_survey(), ref)
     (OUT / "demo_data.js").write_text(
         "// 데모 데이터. scripts/demo/export_demo_data.py가 만든다. 예시 설문은 실제 부원이 아니다\n"
         "window.DEMO_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n", encoding="utf-8")

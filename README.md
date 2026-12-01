@@ -15,7 +15,7 @@
 | 롤모델과 발전 방향 | 부원과 유형, 스타일이 비슷하면서 성적이 상위 20%인 프로 선수-시즌과 키울 문항 | `scripts/models/role_model.py` | `docs/role_model.md` |
 | 경기 시뮬레이터, 갈래 1, 2 | KBO 플레이 기록의 진루 규칙으로 경기를 반복해 기대 득점, 팀 유형, 타순, 작전, 훈련 우선순위 계산 | `scripts/sim/` | `docs/simulator.md` |
 | 기본 방법 비교 | 모델마다 널리 쓰이는 방법(GMM, Ward, DeepAA, kNN, Runs Created, BaseRuns 등)과 비교 | `scripts/models/baselines.py`, `scripts/models/run_deepaa.py` | `docs/final/model_evaluation.md` |
-| 발표 데모 | 설문 점수를 바꾸면 유형 확률, 닮은 목표 시즌, 발전 방향이 바뀌는 화면 | `demo/`, `scripts/demo/` | `docs/demo.md` |
+| 발표 데모 | 설문 점수나 학교 기록을 바꾸면 유형 확률, 닮은 목표 시즌, 발전 방향이 바뀌는 화면과 팀 방향 | `demo/`, `scripts/demo/` | `docs/demo.md` |
 
 모델별 시도와 평가 결과는 `docs/final/model_evaluation.md`에 모았다.
 

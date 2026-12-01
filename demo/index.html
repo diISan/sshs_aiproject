@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>선수 유형 분석 데모</title>
-  <meta name="description" content="부원 설문으로 선수 유형을 정하고, 같은 유형에서 잘한 프로 시즌과 비교해 키울 능력을 찾고, 팀 방향을 보여 주는 발표 데모">
+  <meta name="description" content="부원 설문이나 기록으로 선수 유형을 정하고, 같은 유형에서 잘한 프로 시즌과 비교해 키울 능력을 찾고, 팀 방향을 보여 주는 발표 데모">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <p class="title"><b>선수 유형 분석</b><span>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</span></p>
+    <p class="title"><b>선수 유형 분석</b></p>
     <nav class="tabs" role="tablist" aria-label="화면">
       <button type="button" role="tab" id="tab-person" aria-controls="view-person" aria-selected="true">개인 결과</button>
       <button type="button" role="tab" id="tab-team" aria-controls="view-team" aria-selected="false" tabindex="-1">팀 방향</button>
     </nav>
-    <p class="example">예시 설문 · 가상 부원 17명</p>
+    <p class="example">예시 데이터</p>
   </header>
 
   <main id="view-person" role="tabpanel" aria-labelledby="tab-person">
@@ -24,36 +24,54 @@
         <button type="button" role="radio" data-group="pitcher" aria-checked="false" tabindex="-1">투수</button>
       </div>
       <div class="roster" role="radiogroup" aria-label="부원" id="roster"></div>
-      <button type="button" class="link-btn" id="reset" disabled>예시 응답으로 되돌리기</button>
+      <button type="button" class="link-btn" id="reset" disabled>예시로 되돌리기</button>
     </div>
 
     <div class="person">
-      <section class="survey-col" aria-labelledby="survey-title">
-        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" id="survey-key"></p></div>
-        <table class="grid survey" id="survey">
-          <thead>
-            <tr><th scope="col">문항</th><th scope="col" class="num">자기평가</th><th scope="col" class="num">동료 1</th><th scope="col" class="num">동료 2</th><th scope="col" class="num">평균</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <div class="editor" id="editor">
-          <p class="editor-head" id="editor-head"></p>
-          <div class="score-btns" role="radiogroup" id="score-btns" aria-labelledby="editor-head"></div>
-          <ol class="anchors" id="anchors"></ol>
+      <section class="input-col" aria-label="판정 자료">
+        <div class="input-head">
+          <div class="seg seg-sm" role="radiogroup" aria-label="판정 자료" id="source-switch">
+            <button type="button" role="radio" data-source="survey" aria-checked="true">설문</button>
+            <button type="button" role="radio" data-source="record" aria-checked="false" tabindex="-1">기록</button>
+            <button type="button" role="radio" data-source="both" aria-checked="false" tabindex="-1">설문+기록</button>
+          </div>
+          <p class="ramp" id="survey-key"></p>
+        </div>
+
+        <div id="survey-panel">
+          <table class="grid survey" id="survey">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+          <div class="editor" id="editor">
+            <p class="editor-head" id="editor-head"></p>
+            <div class="score-btns" role="radiogroup" id="score-btns" aria-labelledby="editor-head"></div>
+            <ol class="anchors" id="anchors"></ol>
+          </div>
+        </div>
+
+        <div id="record-panel" hidden>
+          <table class="grid statline" id="statline">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+          <h3 class="sub">문항 환산</h3>
+          <table class="grid convert" id="convert">
+            <thead><tr><th scope="col">문항</th><th scope="col">지표</th><th scope="col" class="num">기록</th><th scope="col" class="num" title="학교 기록을 학교 수준 가정(4사구 1.5배, 삼진 1.1배, 홈런 0.35배 등)으로 나눠 프로 기준으로 바꾸고, 표본이 적은 만큼 KBO 평균 쪽으로 줄인 뒤, KBO 규정 선수 안 위치를 1~5점으로 읽은 값">점수</th></tr></thead>
+            <tbody></tbody>
+          </table>
         </div>
       </section>
 
-      <section class="result-col" aria-labelledby="type-title">
+      <section class="result-col" aria-labelledby="code-title">
         <div class="result-top">
-          <div class="verdict">
-            <h2 id="type-title" aria-live="polite"></h2>
-            <p class="type-desc" id="type-desc"></p>
-            <p class="premise" id="premise"></p>
+          <div class="profile">
+            <h2 id="code-title"></h2>
+            <table class="kv" id="profile" aria-live="polite"><tbody></tbody></table>
           </div>
           <div class="probs-box">
-            <p class="flow" id="flow"></p>
+            <h3>유형 확률</h3>
             <table class="probs" id="probs"><tbody></tbody></table>
-            <p class="was" id="was" aria-live="polite"></p>
           </div>
         </div>
 
@@ -72,10 +90,9 @@
           </div>
 
           <div class="growth">
-            <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>나쁨</span><i></i><span>좋음</span></p></div>
-            <p class="growth-summary" id="growth-summary" aria-live="polite"></p>
+            <div class="block-head"><h3>발전 방향</h3></div>
             <table class="grid growth-table" id="growth">
-              <thead><tr><th scope="col">문항 · 리그 백분위</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
+              <thead><tr><th scope="col" title="숫자는 리그 안 백분위(50이 중간)">문항</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col" class="num">차이</th><th scope="col">비고</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -85,22 +102,15 @@
   </main>
 
   <main id="view-team" role="tabpanel" aria-labelledby="tab-team" hidden>
-    <div class="team-head">
-      <h2 id="team-title"></h2>
-      <p class="team-scope">예시 설문 전체 기준 · 학교 수준 가정(볼넷 1.5배 등) · 개인 결과 탭의 점수 수정 미반영</p>
-    </div>
     <div class="team">
       <section aria-labelledby="sum-title">
-        <h3 id="sum-title">결론과 유지율 <span class="h3-note" id="keep-note"></span></h3>
+        <h3 id="sum-title">결론</h3>
         <table class="grid" id="team-summary">
-          <thead><tr><th scope="col">결론</th><th scope="col" class="num">유지율</th><th scope="col">판단</th></tr></thead>
+          <thead><tr><th scope="col">항목</th><th scope="col">결론</th><th scope="col" class="num" title="응답을 ±1점씩 흔든 설문 200개에서 같은 결론이 나온 비율. 80% 이상이면 방향, 미만이면 참고">유지율</th><th scope="col">판단</th></tr></thead>
           <tbody></tbody>
         </table>
-        <h3 class="sub">능력별 훈련 효과</h3>
-        <table class="grid" id="team-training">
-          <thead><tr><th scope="col">문항</th><th scope="col">선발 9명 1점 향상 시</th><th scope="col" class="num">9이닝 득점</th></tr></thead>
-          <tbody></tbody>
-        </table>
+        <h3 class="sub">부원 유형 비율</h3>
+        <div id="team-comp"></div>
       </section>
       <section aria-labelledby="lineup-title">
         <h3 id="lineup-title">추천 타순</h3>
@@ -108,21 +118,23 @@
           <thead><tr><th scope="col" class="num">타순</th><th scope="col">부원</th><th scope="col">유형</th></tr></thead>
           <tbody></tbody>
         </table>
-        <div class="team-why" id="team-why"></div>
+        <h3 class="sub">훈련 효과</h3>
+        <table class="grid" id="team-training">
+          <thead><tr><th scope="col">문항</th><th scope="col" title="선발 9명이 그 문항을 1점씩 올렸을 때 9이닝 기대 득점 증가"><span class="vh">득점 증가 막대</span></th><th scope="col" class="num">득점</th></tr></thead>
+          <tbody></tbody>
+        </table>
       </section>
       <section aria-labelledby="strategy-title">
-        <h3 id="strategy-title">작전 성향</h3>
+        <h3 id="strategy-title">작전</h3>
         <table class="grid" id="team-strategy">
-          <thead><tr><th scope="col">작전</th><th scope="col" class="num">9이닝 득점</th><th scope="col" class="num">기본 대비</th></tr></thead>
+          <thead><tr><th scope="col">작전</th><th scope="col" class="num">9이닝 득점</th><th scope="col" class="num">차이</th></tr></thead>
           <tbody></tbody>
         </table>
         <h3 class="sub">투수 운용</h3>
         <table class="grid" id="team-pitchers">
-          <thead><tr><th scope="col">순서</th><th scope="col">투수</th><th scope="col">유형</th><th scope="col" class="num">9이닝 실점</th></tr></thead>
+          <thead><tr><th scope="col" class="num">순서</th><th scope="col">투수</th><th scope="col">유형</th><th scope="col" class="num">9이닝 실점</th></tr></thead>
           <tbody></tbody>
         </table>
-        <h3 class="sub">부원 유형 비율 <span class="h3-note">타자 12명, 투수 5명의 유형 확률 평균</span></h3>
-        <div class="comp" id="team-comp"></div>
       </section>
     </div>
   </main>

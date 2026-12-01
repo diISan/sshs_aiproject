@@ -14,7 +14,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-video-'));
 const OUT = path.join(TMP, 'frames');
 fs.mkdirSync(OUT);
 
-// 화면 위에 마우스 커서, 클릭 표시, 아래 자막, 처음과 끝 안내 화면을 덧그리는 코드다.
+// 화면 위에 마우스 커서, 클릭 표시, 아래 자막을 덧그리는 코드다.
 const OVERLAY = `
 (() => {
   const st = document.createElement('style');
@@ -28,12 +28,6 @@ const OVERLAY = `
     #rec-cap{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:1120px;z-index:99990;
       background:rgba(17,17,17,.88);color:#fff;font-size:21px;line-height:1.45;padding:10px 22px;border-radius:8px;
       opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;word-break:keep-all}
-    #rec-card{position:fixed;inset:0;z-index:100000;background:#fff;color:#111;display:flex;flex-direction:column;
-      justify-content:center;padding:0 110px;opacity:0;transition:opacity .5s;pointer-events:none;word-break:keep-all}
-    #rec-card h1{font-size:46px;margin:0 0 14px;font-weight:700}
-    #rec-card p{font-size:22px;margin:6px 0;color:#333}
-    #rec-card ul{font-size:24px;line-height:1.7;margin:18px 0 0;padding-left:28px}
-    #rec-card .small{font-size:18px;color:#666;margin-top:26px}
   \`;
   document.head.appendChild(st);
   const c = document.createElement('div');
@@ -47,9 +41,7 @@ const OVERLAY = `
     document.body.appendChild(r); setTimeout(() => r.remove(), 700);
   }, true);
   const cap = document.createElement('div'); cap.id = 'rec-cap'; document.body.appendChild(cap);
-  const card = document.createElement('div'); card.id = 'rec-card'; document.body.appendChild(card);
   window.__cap = (t) => { if (!t) { cap.style.opacity = 0; return; } cap.innerHTML = t; cap.style.opacity = 1; };
-  window.__card = (h) => { if (!h) { card.style.opacity = 0; return; } card.innerHTML = h; card.style.opacity = 1; };
 })();
 `;
 
@@ -92,106 +84,114 @@ const OVERLAY = `
     await page.mouse.down(); await wait(70); await page.mouse.up(); await wait(ms);
   };
   const cap = async (t, ms = 0) => { await page.evaluate((s) => window.__cap(s), t); if (ms) await wait(ms); };
-  const card = async (h, ms = 0) => { await page.evaluate((s) => window.__card(s), h); if (ms) await wait(ms); };
   const cell = (item, r) => `#survey .cell[data-item="${item}"][data-rater="${r}"]`;
   const score = (v) => `#score-btns [data-score="${v}"]`;
   const member = (c) => `#roster [data-code="${c}"]`;
   const league = (l) => `#league-switch [data-league="${l}"]`;
 
-  // 시작 안내 화면을 띄운 뒤 녹화를 시작한다.
+  // 첫 화면에서 바로 녹화를 시작한다.
   await page.mouse.move(mx, my);
-  await card(`<h1>선수 유형 분석 데모</h1>
-    <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
-    <ul><li>개인 결과: 부원 한 명의 설문 → 유형 확률 → 닮은 프로 목표 시즌 → 키울 능력</li>
-    <li>팀 방향: 부원 전체 결과로 정한 타순, 훈련, 작전과 그 유지율</li></ul>
-    <p class="small">화면의 부원과 응답: 예시 설문의 가상 부원(실제 부원 아님)</p>`);
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
-  await wait(4600);
-  await card('');
-  await wait(900);
+  await wait(1200);
 
   // 장면 1: H01의 설문 표와 점수별 행동 기준을 보여 준다.
-  await cap('부원 한 명에 대한 자기평가와 동료 2명의 문항별 1~5점 · 칸 색: 리그 안 위치(빨강일수록 좋음)');
+  await cap('설문 점수표');
   await hover('#roster', 900);
   await hover(cell('s_contact', 0), 900);
   await hover(cell('s_power', 1), 1100);
   await hover(cell('s_speed', 2), 1400);
-  await cap('칸 선택 → 아래에서 점수 수정, 그 문항의 점수별 행동 기준 표시');
+  await cap('점수 수정과 점수별 기준');
   await click(cell('s_eye', 1), 1000);
   await hover('#anchors', 2600);
 
   // 장면 2: 세 명의 평균 점수로 낸 유형 확률을 보여 준다.
-  await cap('세 명의 평균 → 설문 연결 모델 → 유형 확률 · H01: 단타·주루형 78%');
+  await cap('유형 확률');
   await hover('#survey tbody tr:nth-child(5) .avg', 1200);
-  await hover('#flow', 1400);
-  await hover('#probs tr:nth-child(2)', 2400);
-  await hover('#premise', 1800);
+  await hover('#prof-type', 1400);
+  await hover('#probs tr:nth-child(2)', 2200);
+  await hover('#profile tr:nth-child(4)', 1600);
 
   // 장면 3: 닮은 목표 시즌과 리그 필터를 보여 준다.
-  await cap('목표 시즌: 같은 유형 성적 상위 20% 프로 시즌 중 설문이 가장 닮은 시즌');
+  await cap('목표 시즌');
   await hover('#target-main .target-name', 3600);
-  await cap('KBO로 좁힌 목표: LG 신민재 2025');
+  await cap('리그 필터');
   await click(league('KBO'), 3400);
   await click(league('all'), 1200);
 
   // 장면 4: 목표 시즌과 비교한 발전 방향을 보여 준다.
-  await cap('목표 시즌과 문항별 백분위 비교 → 차이가 큰 문항이 키울 능력 · H01: 장타력');
-  await hover('#growth-summary', 2200);
+  await cap('발전 방향');
   await hover('#growth tbody tr:nth-child(3)', 3200);
 
-  // 장면 5: H03의 응답을 바꾸면 유형과 목표 시즌이 함께 바뀌는 것을 보여 준다.
-  await cap('H03: 공을 잘 보는 장타자, 선구형');
-  await click(member('H03'), 2800);
-  await cap('세 명 모두 "초구부터 적극 스윙, 짧은 타석"으로 응답 변경');
+  // 장면 5: 판정 자료를 기록으로 바꾸고, 기록 한 칸을 고쳐 결과가 바뀌는 것을 보여 준다.
+  await cap('기록 입력');
+  await click('#source-switch [data-source="record"]', 1600);
+  await hover('#statline', 1400);
+  await hover('#convert tbody tr:nth-child(1)', 1400);
+  await hover('#convert tbody tr:nth-child(5)', 1600);
+  await cap('기록 기반 유형 판정');
+  await hover('#prof-type', 2400);
+  await cap('기록 수정');
+  await click('#statline input[data-rec="SB"]', 400);
+  await page.keyboard.press('Control+A');
+  await wait(300);
+  await page.keyboard.type('0', { delay: 120 });
+  await wait(600);
+  await hover('#prof-type', 1800);
+  await hover('#target-main .target-name', 1800);
+  await cap('설문+기록 판정');
+  await click('#reset', 600);
+  await click('#source-switch [data-source="both"]', 1600);
+  await hover('#survey thead', 1600);
+  await hover('#prof-type', 2000);
+  await click('#source-switch [data-source="survey"]', 800);
+
+  // 장면 6: H03의 응답을 바꾸면 유형과 목표 시즌이 함께 바뀌는 것을 보여 준다.
+  await cap('타자 H03');
+  await click(member('H03'), 2600);
+  await cap('설문 수정');
   for (const r of [0, 1, 2]) {
     await click(cell('s_aggr', r), 300);
     await click(score(5), 450);
     await click(cell('s_patience', r), 300);
     await click(score(1), 600);
   }
-  await cap('결과: 적극 스윙형(81%) · 목표 NC 박건우 2023 · 키울 능력 안타 생산 · 바뀐 값 잠깐 강조');
-  await hover('#type-title', 1600);
-  await hover('#was', 1600);
+  await cap('유형, 목표 시즌, 발전 방향 갱신');
+  await hover('#prof-type', 1600);
+  await hover('#profile tr:last-child', 1600);
   await hover('#target-main .target-name', 2000);
-  await hover('#growth tbody tr:nth-child(4)', 2400);
+  await hover('#growth tr.is-grow', 2200);
   await click('#reset', 1200);
 
-  // 장면 6: 투수 P01의 체력 응답을 바꿔 같은 흐름을 보여 준다.
-  await cap('투수도 같은 방식 · P01: 구위와 체력이 좋은 삼진형 에이스');
+  // 장면 7: 투수 P01의 체력 응답을 바꿔 같은 흐름을 보여 준다.
+  await cap('투수 결과');
   await click('#group-switch [data-group="pitcher"]', 1200);
-  await hover('#type-title', 1600);
+  await hover('#prof-type', 1600);
   await hover('#target-main .target-name', 1600);
-  await cap('세 명 모두 체력 1점으로 변경 → 맞혀 잡는 불펜(80%)');
+  await cap('투수 설문 수정');
   for (const r of [0, 1, 2]) {
     await click(cell('s_stamina', r), 300);
     await click(score(1), 600);
   }
-  await hover('#type-title', 2000);
-  await cap('KBO로 좁힌 목표: KT 박영현 2023 · 키울 능력 체력');
+  await hover('#prof-type', 2000);
+  await cap('리그 필터');
   await click(league('KBO'), 2600);
-  await hover('#growth-summary', 2400);
+  await hover('#growth tr.is-grow', 2400);
 
-  // 장면 7: 팀 방향 탭에서 부원 전체 결과로 정한 방향과 유지율을 보여 준다.
-  await cap('팀 방향 탭: 예시 야구부 17명 전체로 미리 계산한 타순, 훈련, 작전, 투수 운용');
+  // 장면 8: 팀 방향 탭에서 부원 전체 결과로 정한 방향과 유지율을 보여 준다.
+  await cap('팀 방향');
   await click('#tab-team', 1600);
   await hover('#team-lineup tbody tr:nth-child(1)', 1600);
   await hover('#team-strategy tbody tr:nth-child(3)', 1800);
-  await cap('설문을 조금씩 흔들어도 80% 이상 같은 결론 → 방향, 나머지 → 참고');
+  await cap('결론별 유지율');
   await hover('#team-summary tbody tr:nth-child(1)', 1600);
   await hover('#team-summary tbody tr:nth-child(4)', 1600);
   await hover('#team-summary tbody tr:nth-child(8)', 2000);
-  await cap('팀 유형: 부원 유형 확률 평균으로 판정, 판정 근거 함께 표시');
-  await hover('#team-why', 2400);
-  await hover('#team-comp', 2400);
+  await cap('부원 유형 비율');
+  await hover('#team-comp', 2600);
 
-  // 끝 안내 화면으로 정리한다.
+  // 마지막 장면을 잠깐 두고 끝낸다.
   await cap('');
-  await card(`<h1>정리</h1>
-    <ul><li>설문 세 명의 평균 점수 → 유형 확률(평가자 3명 기준 정확도 75%)</li>
-    <li>목표: 같은 유형 성적 상위 20% 프로 시즌 중 가장 닮은 시즌 · 문항 차이로 키울 능력 선정</li>
-    <li>팀 방향: 유지율 80% 이상인 결론만 방향으로 제시</li></ul>
-    <p class="small">전제: 설문 점수와 프로 리그 백분위의 대응 · 기록지 없이 설문만으로 계산</p>`);
-  await wait(5700);
+  await wait(1200);
 
   // 프레임마다 다음 프레임까지의 시간을 붙여 ffmpeg로 30fps, 1080p mp4를 만든다.
   const end = Date.now() / 1000;
