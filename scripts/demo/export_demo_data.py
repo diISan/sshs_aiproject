@@ -1,4 +1,4 @@
-"""발표 데모(demo/index.html)가 읽는 모델 B 계수와 예시 설문, 목표 시즌 후보, 팀 방향을 서버 없이 열 수 있는 자바스크립트 파일(window 변수)로 내보낸다.
+"""발표 데모(demo/index.html)가 읽는 모델 B 계수와 예시 설문, 가상 학교 기록, 기록 환산 기준, 목표 시즌 후보, 팀 방향을 서버 없이 열 수 있는 자바스크립트 파일(window 변수)로 내보낸다.
 
 사용법 (저장소 루트에서)
   python scripts/demo/export_demo_data.py
@@ -37,7 +37,7 @@ TYPES = {
     ],
 }
 
-# 문항 이름, 1, 3, 5점 기준(docs/survey/README.md의 행동 기준을 야구에서 쓰는 짧은 말로 줄인 것), 높을수록 좋은지를 담는다.
+# 문항 이름, 1, 3, 5점 행동 기준(docs/survey/README.md를 줄인 것이며 지금 화면에는 쓰지 않는다), 높을수록 좋은지를 담는다.
 ITEMS = {
     "s_contact": ("컨택", "삼진 많음", "2S 뒤 반은 맞힘", "삼진 거의 없음", 1),
     "s_eye": ("선구안", "볼에 자주 나감", "유인구에 가끔 속음", "볼 거의 안 침", 1),
@@ -173,6 +173,7 @@ RECORD_METRICS = {
     "pitcher": {"K": "so", "BB": "bb", "IPG": "ip_per_g"},
 }
 SCHOOL_MULT = {"K": 1.1, "BB": 1.5, "2B": 0.9, "3B": 1.5, "HR": 0.35, "SB": 1.5}
+# 경기당 이닝은 경기별 기록이 없어 분산으로 축소 강도를 구할 수 없으므로 2경기를 사전 크기로 가정한다.
 IPG_PRIOR_GAMES = 2
 
 
@@ -290,7 +291,7 @@ def main():
         "window.MODEL_B = " + json.dumps({"source": "results/models/model_b.joblib", "sets": mb}, ensure_ascii=False) + ";\n",
         encoding="utf-8")
 
-    # 문항이 가장 많은 묶음 기준으로 유형, 문항, 후보, 예시 설문을 한 파일에 담는다.
+    # 문항이 가장 많은 묶음 기준으로 유형, 문항, 후보, 팀 방향, 기록 환산 기준, 예시 설문과 기록을 한 파일에 담는다.
     widest = {g: max((v for v in mb.values() if v["group"] == g), key=lambda v: len(v["items"]))["items"] for g in TYPES}
     data = {
         "config": {"ideal_min_pct": IDEAL_MIN_PCT, "top_n": 3},

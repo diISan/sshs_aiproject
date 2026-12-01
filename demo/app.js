@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  // 데이터, 평가자 이름, 모델 표시 이름, '보강' 기준(백분위 차 0.15)을 둔다.
+  // 데이터, 평가자 이름, '보강' 기준(백분위 차 0.15)을 둔다.
   const MB = window.MODEL_B;
   const D = window.DEMO_DATA;
   const RATERS = [["self", "자기"], ["peer1", "동료1"], ["peer2", "동료2"]];
@@ -19,7 +19,7 @@
     pitcher: [["G", "경기"], ["IP", "이닝"], ["TBF", "타자"], ["SO", "삼진"], ["BB", "4사구"]],
   };
 
-  // 자주 쓰는 작은 도구 함수(요소 찾기, HTML 이스케이프, 백분율, 깊은 복사)다.
+  // 자주 쓰는 작은 도구 함수(요소 찾기, HTML 이스케이프, 백분율, 깊은 복사, 범위 자르기)다.
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pct = (v) => Math.round(v * 100);
@@ -48,7 +48,7 @@
     return pcColor(b === -1 ? 1 - p : p);
   }
 
-  // 설문 점수를 5등분 구간의 가운데 백분위로 읽는다(1점 0.1, 3점 0.5, 5점 0.9). 반대 방향은 1~5점으로 자른다.
+  // 설문 점수를 5등분 구간의 가운데 백분위로 읽는다(1점 0.1, 3점 0.5, 5점 0.9). 백분위를 점수로 되돌릴 때는 1~5점으로 자른다.
   const toPct = (score) => (score - 0.5) / 5;
   const toScore = (p) => clamp(p * 5 + 0.5, 1, 5);
 
@@ -68,6 +68,7 @@
     records: clone(originalRec),
   };
 
+  // 그룹의 첫 부원, 부원 정보, 처음 응답이나 기록에서 바뀌었는지를 찾는다.
   function firstCode(group) {
     const m = D.roster.find((r) => r.group === group);
     return m ? m.code : null;
@@ -98,6 +99,7 @@
     throw new Error("알 수 없는 모델 형식: " + set.kind);
   }
 
+  // 최댓값을 빼고 계산하는 소프트맥스다.
   function softmax(z) {
     const m = Math.max(...z);
     const e = z.map((v) => Math.exp(v - m));
@@ -218,6 +220,7 @@
     });
   }
 
+  // 유형 번호를 화면에 보일 유형 이름으로 바꾼다.
   const typeName = (group, k) => D.types[group][k].name;
 
   // 부원 선택 줄과 분할 버튼 상태를 그린다. 고친 부원에는 별표를 붙인다.
@@ -358,6 +361,7 @@
       `<tr>${r.map(([k]) => `<th scope="col">${k}</th>`).join("")}</tr><tr>${r.map(([, v]) => `<td>${v}</td>`).join("")}</tr>`).join("")}</table>`;
   }
 
+  // 백분위를 '상위 몇 %'로 바꾼다.
   const topShare = (p) => Math.max(1, Math.round((1 - p) * 100));
 
   // 목표 시즌과 다른 후보를 그린다.
@@ -510,6 +514,7 @@
     });
   }
 
+  // 고른 칸의 설문 점수를 바꾸고 목표 시즌 후보를 처음으로 돌린다.
   function setScore(v) {
     const code = state.code[state.group];
     withChangeMarks(() => {

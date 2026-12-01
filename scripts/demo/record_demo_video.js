@@ -94,7 +94,7 @@ const OVERLAY = `
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
   await wait(1200);
 
-  // 장면 1: H01의 설문 표와 점수별 행동 기준을 보여 준다.
+  // 장면 1: H01의 설문 표와 점수 수정 줄을 보여 준다.
   await cap('설문 점수표');
   await hover('#roster', 900);
   await hover(cell('s_contact', 0), 900);

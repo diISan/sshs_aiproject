@@ -309,7 +309,8 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .growth-table td:last-child { white-space: nowrap; color: var(--ink-2); width: 3.6rem; }
 .growth-table tr.is-grow td:last-child { color: var(--ink); }
 
-/* 점수를 고친 뒤 결과에서 달라진 값을 잠깐 옅은 바탕과 밑줄로 표시해 무엇이 바뀌었는지 보인다 */
+/* 입력을 고친 뒤 결과에서 달라진 값을 잠깐 옅은 바탕과 밑줄로 표시해 무엇이 바뀌었는지 보인다 */
+/* 기록 입력: 학교 기록 한 줄을 고치는 입력표와 문항 환산표 */
 .statline { margin-top: 0.6rem; table-layout: fixed; }
 .statline th { padding: 0.3rem 0.2rem; text-align: center; }
 .statline td { padding: 0.2rem 0.12rem; }
