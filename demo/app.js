@@ -480,7 +480,7 @@
     return m;
   }
 
-  // 점수를 바꾼 뒤 결과에서 달라진 값만 잠깐 테두리로 표시해, 무엇이 바뀌었는지 보이게 한다.
+  // 점수를 바꾼 뒤 결과에서 달라진 값만 잠깐 옅은 바탕과 밑줄로 표시해, 무엇이 바뀌었는지 보이게 한다.
   function setScore(v) {
     const code = state.code[state.group];
     const before = snapshot();

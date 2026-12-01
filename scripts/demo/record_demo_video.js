@@ -111,7 +111,7 @@ const OVERLAY = `
   await wait(900);
 
   // 장면 1: H01의 설문 표와 점수별 행동 기준을 보여 준다.
-  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다. 칸 색은 리그 안 위치다(파랑 낮음, 빨강 높음)');
+  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다. 칸 색은 리그 안 위치다(빨강일수록 좋음)');
   await hover('#roster', 900);
   await hover(cell('s_contact', 0), 900);
   await hover(cell('s_power', 1), 1100);
@@ -149,8 +149,9 @@ const OVERLAY = `
     await click(cell('s_patience', r), 300);
     await click(score(1), 600);
   }
-  await cap('유형이 적극 스윙형(81%)으로 바뀌고, 목표 시즌은 NC 박건우의 2023 시즌, 키울 능력은 안타 생산이 된다');
-  await hover('#type-title', 2000);
+  await cap('유형이 적극 스윙형(81%)으로 바뀌고, 목표 시즌은 NC 박건우의 2023 시즌, 키울 능력은 안타 생산이 된다. 바뀐 값은 잠깐 표시된다');
+  await hover('#type-title', 1600);
+  await hover('#was', 1600);
   await hover('#target-main .target-name', 2000);
   await hover('#growth tbody tr:nth-child(4)', 2400);
   await click('#reset', 1200);
@@ -178,7 +179,10 @@ const OVERLAY = `
   await cap('설문을 조금씩 흔들어도 80% 이상 같은 결론이 나오는 것만 방향으로 제시하고, 나머지는 참고로 둔다');
   await hover('#team-summary tbody tr:nth-child(1)', 1600);
   await hover('#team-summary tbody tr:nth-child(4)', 1600);
-  await hover('#team-summary tbody tr:nth-child(8)', 2400);
+  await hover('#team-summary tbody tr:nth-child(8)', 2000);
+  await cap('팀 유형은 부원들의 유형 확률 평균으로 정하며, 왜 그쪽에 가까운지 근거를 함께 적는다');
+  await hover('#team-why', 2400);
+  await hover('#team-comp', 2400);
 
   // 끝 안내 화면으로 정리한다.
   await cap('');

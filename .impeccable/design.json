@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T09:19:22+00:00",
+  "generatedAt": "2026-12-01T09:40:05+00:00",
   "title": "Design System: 선수 유형 분석 발표 데모",
   "extensions": {
     "colorMeta": {
@@ -77,6 +77,21 @@
           "#b9a179",
           "#d6c7af",
           "#f2eee6"
+        ]
+      },
+      "changed": {
+        "role": "tertiary",
+        "displayName": "바뀐 값 황색",
+        "canonical": "oklch(95.3% 0.079 95.9)",
+        "tonalRamp": [
+          "#0e0b03",
+          "#292514",
+          "#4a4222",
+          "#6d6131",
+          "#8f8251",
+          "#aea583",
+          "#cec9b5",
+          "#f2efe0"
         ]
       },
       "page": {
@@ -306,7 +321,7 @@
       },
       "pct-low": {
         "role": "primary",
-        "displayName": "백분위 낮음 파랑",
+        "displayName": "나쁨 파랑",
         "canonical": "oklch(61.8% 0.135 261.2)",
         "tonalRamp": [
           "#080b12",
@@ -321,7 +336,7 @@
       },
       "pct-mid": {
         "role": "primary",
-        "displayName": "백분위 중간 흰색",
+        "displayName": "중간 흰색",
         "canonical": "oklch(97.6% 0.001 286.4)",
         "tonalRamp": [
           "#0b0b0b",
@@ -336,7 +351,7 @@
       },
       "pct-high": {
         "role": "primary",
-        "displayName": "백분위 높음 빨강",
+        "displayName": "좋음 빨강",
         "canonical": "oklch(64.8% 0.158 27.8)",
         "tonalRamp": [
           "#120807",
@@ -347,6 +362,21 @@
           "#dc8d83",
           "#edbcb5",
           "#faeae8"
+        ]
+      },
+      "pct-style": {
+        "role": "primary",
+        "displayName": "성향 회색",
+        "canonical": "oklch(75.8% 0.016 257.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232528",
+          "#3f4247",
+          "#5c6269",
+          "#7d838b",
+          "#a1a5ab",
+          "#c7c9cd",
+          "#edeff1"
         ]
       }
     },
@@ -387,7 +417,11 @@
       "high": "#de6256",
       "interpolation": "RGB 직선 보간, 0~0.5 low→mid, 0.5~1 mid→high",
       "surveyMapping": "(점수 − 0.5) / 5",
-      "textColor": "#141a22"
+      "textColor": "#141a22",
+      "styleEnd": "#aab1bb",
+      "styleInterpolation": "성향 문항(better = 0)은 RGB 직선 보간, 0~1 mid→styleEnd",
+      "direction": "better = 1은 백분위 그대로, better = −1(3볼 카운트)은 1 − 백분위, better = 0(초구 공략, 공을 오래 봄)은 성향 척도",
+      "legend": "나쁨 / 좋음 (설문 표 머리 줄과 발전 방향 제목 오른쪽)"
     },
     "shadows": [],
     "focus": {
@@ -411,9 +445,14 @@
         "purpose": "백분위 칸 바탕색 변화."
       },
       {
+        "name": "changed",
+        "value": "2.4s cubic-bezier(0.16, 1, 0.3, 1), 0~40% 유지 후 투명",
+        "purpose": "바뀐 값 표시. 글자 값은 changed 바탕, 백분위 칸은 2px 먹색 밑줄(text-decoration-color)을 지운다."
+      },
+      {
         "name": "reduced-motion",
-        "value": "transition: none",
-        "purpose": "prefers-reduced-motion: reduce에서 모든 전이를 끈다."
+        "value": "transition: none; animation: none",
+        "purpose": "prefers-reduced-motion: reduce에서 바뀐 값 표시를 포함해 모든 전이와 애니메이션을 끈다."
       }
     ],
     "breakpoints": [
@@ -428,9 +467,11 @@
       "person": "37fr 63fr",
       "resultTop": "1.12fr 0.88fr",
       "resultBottom": "1fr 1.15fr",
-      "team": "1.55fr 0.75fr 1fr"
+      "team": "1.55fr 0.75fr 1fr (결론·훈련 효과 / 추천 타순·팀 유형 근거 / 작전·투수 운용·부원 유형 비율)",
+      "teamNotes": "1fr 1fr"
     },
-    "scope": "발표 데모 화면(demo/index.html) 한 장에만 적용한다. 보고서, PPT 등 다른 화면의 규칙이 아니다."
+    "scope": "발표 데모 화면(demo/index.html) 한 장에만 적용한다. 보고서, PPT 등 다른 화면의 규칙이 아니다.",
+    "selection": "color-mix(in srgb, var(--focus) 22%, var(--page)) 바탕, 먹색 글자"
   },
   "components": [
     {
@@ -477,9 +518,9 @@
       "name": "백분위 칸",
       "kind": "custom",
       "refersTo": "percentile-cell",
-      "description": "점수와 백분위를 파랑-흰색-빨강 연속 색 바탕으로 보이는 칸. 고른 칸은 2px 먹색 테두리.",
-      "html": "<div class=\"ds-pc\"><button style=\"--pc:rgb(117,152,220)\">1</button><button style=\"--pc:rgb(247,247,248)\">3</button><button aria-pressed=\"true\" style=\"--pc:rgb(227,129,120)\">5</button></div><p class=\"ds-ramp\"><span>낮음</span><i></i><span>높음</span></p>",
-      "css": ".ds-pc{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;display:flex;gap:.3rem;font-size:16px}.ds-pc button{font:inherit;color:#141a22;width:4rem;min-height:2.05rem;border:1px solid transparent;border-radius:3px;background:var(--pc,transparent);text-align:right;padding:0 .6rem;font-size:1.05rem;font-weight:500;cursor:pointer;transition:background-color .2s}.ds-pc button:hover{border-color:#5a6472}.ds-pc button[aria-pressed=\"true\"]{border:2px solid #141a22}.ds-pc button:focus-visible{outline:3px solid #1f5bd8;outline-offset:2px}.ds-ramp{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:.4rem;font-size:13.6px;color:#5a6472}.ds-ramp i{width:5rem;height:.6rem;background:linear-gradient(90deg,#5684d6,#f7f7f8,#de6256);border:1px solid #cfd4db}"
+      "description": "점수와 백분위를 좋음 방향의 파랑-흰색-빨강 바탕으로 보이는 칸. 성향 문항은 흰색-회색. 고른 칸은 2px 먹색 테두리, 바뀐 칸은 2.4초 동안 사라지는 2px 먹색 밑줄.",
+      "html": "<div class=\"ds-pc\"><button style=\"--pc:rgb(117,152,220)\">1</button><button style=\"--pc:rgb(247,247,248)\">3</button><button aria-pressed=\"true\" style=\"--pc:rgb(227,129,120)\">5</button><button class=\"is-changed\" style=\"--pc:rgb(201,206,212)\">4</button></div><p class=\"ds-ramp\"><span>나쁨</span><i></i><span>좋음</span></p>",
+      "css": ".ds-pc{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;display:flex;gap:.3rem;font-size:16px}.ds-pc button{font:inherit;color:#141a22;width:4rem;min-height:1.95rem;border:1px solid transparent;border-radius:3px;background:var(--pc,transparent);text-align:right;padding:0 .6rem;font-size:1.05rem;font-weight:500;cursor:pointer;transition:background-color .2s}.ds-pc button:hover{border-color:#5a6472}.ds-pc button[aria-pressed=\"true\"]{border:2px solid #141a22}.ds-pc button:focus-visible{outline:3px solid #1f5bd8;outline-offset:2px}.ds-ramp{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:.4rem;font-size:13.6px;color:#5a6472}.ds-ramp i{width:5rem;height:.6rem;background:linear-gradient(90deg,#5684d6,#f7f7f8,#de6256);border:1px solid #cfd4db}.ds-pc button.is-changed{text-decoration:underline 2px;text-underline-offset:.2em;text-decoration-color:transparent;animation:ds-changed-cell 2.4s cubic-bezier(.16,1,.3,1) infinite}@keyframes ds-changed-cell{0%,40%{text-decoration-color:#141a22}100%{text-decoration-color:transparent}}@media (prefers-reduced-motion:reduce){.ds-pc button{transition:none}.ds-pc button.is-changed{animation:none}}"
     },
     {
       "name": "막대 행",
@@ -493,17 +534,17 @@
       "name": "링크 버튼",
       "kind": "button",
       "refersTo": "link-button",
-      "description": "예시 응답으로 되돌리기 같은 보조 조작.",
+      "description": "예시 응답으로 되돌리기 같은 보조 조작. 밑줄은 누를 수 있는 링크에만 쓴다.",
       "html": "<button class=\"ds-link\">예시 응답으로 되돌리기</button> <button class=\"ds-link\" disabled>예시 응답으로 되돌리기</button>",
-      "css": ".ds-link{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;border:0;background:none;padding:.25rem 0;color:#3c4552;font-size:14.72px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}.ds-link:hover:not(:disabled){color:#141a22}.ds-link:disabled{color:#9aa2ad;text-decoration:none;cursor:default}.ds-link:focus-visible{outline:3px solid #1f5bd8;outline-offset:2px}"
+      "css": ".ds-link{font-family:\"Noto Sans KR\",\"Apple SD Gothic Neo\",\"Malgun Gothic\",sans-serif;font-variant-numeric:tabular-nums;border:0;background:none;padding:.25rem 0;color:#3c4552;font-size:14.72px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}.ds-link:hover:not(:disabled){color:#141a22}.ds-link:disabled{color:#5a6472;opacity:.6;text-decoration:none;cursor:default}.ds-link:focus-visible{outline:3px solid #1f5bd8;outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "기록실의 선수 페이지",
-    "overview": "**Creative North Star: \"기록실의 선수 페이지\"**\n\n**적용 범위.** 이 문서는 발표 데모 화면(`demo/index.html`, `demo/style.css`, `demo/app.js`) 한 장의 시각 체계를 기록한다. 사용자가 데모 화면에 야구 기록 사이트의 표준 데이터 화면 형식을 쓰기로 정했다(12/1). 보고서, 발표 PPT 등 다른 화면은 이 문서를 프로젝트 전체 규칙으로 받아 쓰지 않는다. 다른 화면이 이 체계를 빌려 쓰려면 그때 사용자의 확인을 받는다.\n\n화면은 스탯티즈, KBO 기록실, FanGraphs의 선수 페이지와 팀 페이지 형식을 따른다. 짙은 먹색 상단 막대 아래 흰 본문이 있고, 내용은 거의 모두 표다. 표 머리 행은 회색 바탕에 위쪽 2px 먹색 선을 두고, 행 사이는 1px 선으로 나눈다. 버튼은 흰 바탕에 1px 선, 선택되면 먹색으로 채운다. 화면 틀에는 색을 쓰지 않는다.\n\n색은 백분위가 나오는 칸에만 쓴다. 기록 사이트 관례대로 낮음은 파랑, 중간은 거의 흰색, 높음은 빨강이고, 그 사이는 연속으로 섞는다. 선수 유형은 이름으로만 구분한다. 두 화면(개인 결과, 팀 방향)은 상단 막대의 탭으로 오가고, 둘 다 1280×720에서 스크롤 없이 한 화면에 들어간다.",
+    "overview": "**Creative North Star: \"기록실의 선수 페이지\"**\n\n**적용 범위.** 이 문서는 발표 데모 화면(`demo/index.html`, `demo/style.css`, `demo/app.js`) 한 장의 시각 체계를 기록한다. 사용자가 데모 화면에 야구 기록 사이트의 표준 데이터 화면 형식을 쓰기로 정했다(12/1). 보고서, 발표 PPT 등 다른 화면은 이 문서를 프로젝트 전체 규칙으로 받아 쓰지 않는다. 다른 화면이 이 체계를 빌려 쓰려면 그때 사용자의 확인을 받는다.\n\n화면은 스탯티즈, KBO 기록실, FanGraphs의 선수 페이지와 팀 페이지 형식을 따른다. 짙은 먹색 상단 막대 아래 흰 본문이 있고, 내용은 거의 모두 표다. 표 머리 행은 회색 바탕에 위쪽 2px 먹색 선을 두고, 행 사이는 1px 선으로 나눈다. 버튼은 흰 바탕에 1px 선, 선택되면 먹색으로 채운다. 화면 틀에는 색을 쓰지 않는다.\n\n색은 백분위가 나오는 칸에 쓴다. 기록 사이트 관례대로 나쁨은 파랑, 중간은 거의 흰색, 좋음은 빨강이고, 그 사이는 연속으로 섞는다. 낮을수록 좋은 문항은 뒤집어 칠하고, 좋고 나쁨이 없는 성향 문항은 흰색에서 회색으로만 진해진다. 이 밖의 유채색은 예시 표시 황색과, 점수를 고친 직후 바뀐 값에 잠깐 깔리는 옅은 황색 두 가지뿐이다. 선수 유형은 이름으로만 구분한다. 두 화면(개인 결과, 팀 방향)은 상단 막대의 탭으로 오가고, 둘 다 1280×720에서 스크롤 없이 한 화면에 들어간다.",
     "keyCharacteristics": [
       "먹색 상단 막대, 흰 본문, 회색 표 머리 행과 1px 선으로 된 평평한 화면",
-      "색은 백분위 칸의 파랑-흰색-빨강 연속 색과 그 범례에만 있다",
+      "색은 백분위 칸의 나쁨-중간-좋음(파랑-흰색-빨강) 연속 색과 그 범례에 있고, 예외는 예시 표시와 바뀐 값 표시뿐이다",
       "선택은 먹색 채움, 포커스는 3px 파랑 윤곽선",
       "Noto Sans KR 한 가족, 모든 숫자는 표 숫자",
       "모든 크기를 rem으로 적고 루트 크기 하나로 화면 전체를 맞춘다"
@@ -511,7 +552,12 @@
     "rules": [
       {
         "name": "The Percentile-Only Color Rule",
-        "body": "유채색 바탕은 백분위 칸과 그 범례 막대에만 쓴다. 탭, 버튼, 제목, 선, 막대 채움, 유형 이름에는 색을 쓰지 않는다.",
+        "body": "유채색 바탕은 백분위 칸과 그 범례 막대에만 쓴다. 예외는 예시 표시 황색과 바뀐 값 황색 두 가지다. 탭, 버튼, 제목, 선, 막대 채움, 유형 이름에는 색을 쓰지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Goodness Direction Rule",
+        "body": "백분위 칸의 빨강은 좋음, 파랑은 나쁨을 뜻한다. 낮을수록 좋은 문항은 뒤집어 칠하고, 좋고 나쁨이 없는 성향 문항은 흰색-회색 척도로 칠한다. 범례는 '나쁨'과 '좋음'으로 적는다.",
         "section": "colors"
       },
       {
@@ -522,6 +568,11 @@
       {
         "name": "The Example Marker Rule",
         "body": "황색(bar-example, example-ink)은 보이는 값이 예시라는 표시에만 쓴다. 경고나 강조로 넓히지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Changed-Value Rule",
+        "body": "바뀐 값 황색(changed)과 백분위 칸의 2px 먹색 밑줄은 점수를 고친 직후 달라진 값에만 2.4초 동안 두고 사라지게 한다. 계속 남는 강조로 쓰지 않는다. 백분위 칸은 바탕색이 곧 값이므로 바탕을 덮지 않고 밑줄만 더한다.",
         "section": "colors"
       },
       {
@@ -546,7 +597,8 @@
       }
     ],
     "dos": [
-      "**Do** 백분위 값은 pct-low → pct-mid → pct-high 연속 색 칸으로 보이고 글자는 먹색으로 둔다.",
+      "**Do** 백분위 값은 좋음 방향에 맞춰 pct-low → pct-mid → pct-high 연속 색 칸으로 보이고, 성향 문항은 pct-mid → pct-style로 보이며, 글자는 먹색으로 둔다.",
+      "**Do** 사용자의 수정으로 값이 바뀌면 바뀐 값 표시로 잠깐 짚고, 처음 결과를 한 줄로 남긴다.",
       "**Do** 선택 상태는 먹색 채움, 포커스는 3px 포커스 파랑 윤곽선과 2px 간격으로 표시한다.",
       "**Do** 새 표는 회색 머리 행, 위 2px 먹색 선, 행 사이 1px 선 형식을 따른다.",
       "**Do** 새 요소의 크기를 rem으로 적어 루트 `clamp(12px, min(1.25vw, 2.2222vh), 24px)`를 따르게 한다.",
@@ -556,6 +608,8 @@
     "donts": [
       "**Don't** 이 문서를 데모 화면 밖(보고서, PPT 등)의 기본 규칙으로 쓰지 않는다.",
       "**Don't** 유형마다 색을 정하거나 탭, 버튼, 제목, 선, 막대 채움에 유채색을 쓰지 않는다.",
+      "**Don't** 낮을수록 좋은 문항을 뒤집지 않고 칠하거나, 성향 문항에 파랑-빨강 척도를 쓰지 않는다.",
+      "**Don't** 선택 상태나 계속 남는 강조에 밑줄을 쓰지 않는다. 밑줄은 링크 표시다.",
       "**Don't** 단계 표시, 알약, 배지, 색 띠, 둥근 카드 묶음을 더하지 않는다.",
       "**Don't** 그림자로 영역을 띄우지 않는다.",
       "**Don't** 0.85rem보다 작은 글자를 쓰지 않는다."

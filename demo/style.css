@@ -312,7 +312,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .growth-table td:last-child { white-space: nowrap; color: var(--ink-2); }
 .growth-table tr.is-grow td:last-child { color: var(--ink); }
 
-/* 점수를 고친 뒤 결과에서 달라진 값에 잠깐 테두리를 둘러 무엇이 바뀌었는지 보인다 */
+/* 점수를 고친 뒤 결과에서 달라진 값을 잠깐 옅은 바탕과 밑줄로 표시해 무엇이 바뀌었는지 보인다 */
 .is-changed:not(.pc) { animation: changed 2.4s var(--ease); }
 .is-changed.pc { animation: changed-cell 2.4s var(--ease); }
 @keyframes changed {
@@ -320,11 +320,13 @@ h3 { font-size: 1.05rem; font-weight: 700; }
   100% { background-color: transparent; }
 }
 @keyframes changed-cell {
-  0%, 40% { box-shadow: inset 0 0 0 2px var(--ink-2); }
-  100% { box-shadow: inset 0 0 0 2px transparent; }
+  0%, 40% { text-decoration-color: var(--ink); }
+  100% { text-decoration-color: transparent; }
 }
+.is-changed.pc { text-decoration: underline 2px; text-underline-offset: 0.2em; text-decoration-color: transparent; }
 .nw { white-space: nowrap; }
-.was { margin-top: 0.35rem; font-size: 0.92rem; color: var(--ink-2); min-height: 1.3em; }
+.was { margin-top: 0.35rem; font-size: 0.92rem; color: var(--ink-2); }
+.was:empty { display: none; }
 
 /* 팀 방향 화면 */
 .team-head { flex: none; padding: 0.8rem 1.5rem 0.6rem; border-bottom: 1px solid var(--line); }
