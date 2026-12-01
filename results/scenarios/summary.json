@@ -1,0 +1,161 @@
+{
+ "survey": "data/example/school_survey_example.csv",
+ "level": "school",
+ "config": {
+  "games": 20000,
+  "rep_games": 3000,
+  "reps": 200,
+  "seconds": 351
+ },
+ "lineup": [
+  "H06",
+  "H03",
+  "H01",
+  "H02",
+  "H10",
+  "H08",
+  "H07",
+  "H04",
+  "H12"
+ ],
+ "lineup_runs_per9": 8.78275,
+ "lineup_start_candidate": "value_order",
+ "strategy_runs_per9": {
+  "power": 8.77455,
+  "standard": 8.78275,
+  "small": 8.36195
+ },
+ "best_strategy": "standard",
+ "top3_training": [
+  "H10:s_contact",
+  "H01:s_eye",
+  "H03:s_contact"
+ ],
+ "item_effect": {
+  "s_eye": 0.09814,
+  "s_contact": 0.09761,
+  "s_hit": 0.08008,
+  "s_speed": 0.01318,
+  "s_power": 0.01146
+ },
+ "item_focus": "s_eye",
+ "player_effect": {
+  "H10": 0.14632,
+  "H01": 0.14445,
+  "H03": 0.13612,
+  "H02": 0.13441,
+  "H07": 0.12893,
+  "H12": 0.12003,
+  "H08": 0.10598,
+  "H06": 0.10293,
+  "H04": 0.09854
+ },
+ "player_top3": [
+  "H10",
+  "H01",
+  "H03"
+ ],
+ "rotation": [
+  "P01",
+  "P02",
+  "P04",
+  "P03",
+  "P05"
+ ],
+ "pitcher_focus": "s_stuff",
+ "team_type": 0,
+ "team_type_prob": [
+  0.7617,
+  0.2383
+ ],
+ "pro_level": {
+  "lineup": [
+   "H04",
+   "H06",
+   "H10",
+   "H03",
+   "H02",
+   "H01",
+   "H07",
+   "H12",
+   "H09"
+  ],
+  "best_strategy": "standard",
+  "strategy_runs_per9": {
+   "power": 6.21375,
+   "standard": 6.21745,
+   "small": 5.9914
+  },
+  "top3_training": [
+   "H07:s_power",
+   "H06:s_power",
+   "H10:s_power"
+  ],
+  "item_focus": "s_power",
+  "item_effect": {
+   "s_power": 0.05603,
+   "s_hit": 0.04798,
+   "s_eye": 0.04296,
+   "s_contact": 0.03723,
+   "s_speed": -0.01183
+  },
+  "rotation": [
+   "P01",
+   "P03",
+   "P04",
+   "P02",
+   "P05"
+  ],
+  "pitcher_focus": "s_stuff"
+ },
+ "training_linear_vs_mc": {
+  "corr": 0.9913152300316305,
+  "top3_mc": [
+   "H10:s_contact",
+   "H01:s_eye",
+   "H03:s_contact"
+  ]
+ },
+ "retention": {
+  "n_reps": 200,
+  "top1_training_same": 0.185,
+  "top1_training_in_top3": 0.625,
+  "top3_training_each_in_top3": {
+   "H10:s_contact": 0.625,
+   "H01:s_eye": 0.735,
+   "H03:s_contact": 0.46
+  },
+  "top3_overlap_mean": 0.6066666666666667,
+  "starters_same_share": 0.9344444444444445,
+  "top_order_1to4_same_set": 0.485,
+  "slot_agreement": 0.2394444444444445,
+  "best_strategy_same": 0.795,
+  "ace_same": 0.97,
+  "pitcher_focus_same": 0.77,
+  "item_focus_same": 0.815,
+  "item_top2_same_set": 0.985,
+  "player_top3_each": {
+   "H10": 0.625,
+   "H01": 0.735,
+   "H03": 0.515
+  },
+  "small_worse_than_standard": 1.0,
+  "standard_minus_small_mean": 0.5237233333333334,
+  "power_minus_standard_mean": -0.03248833333333329,
+  "power_minus_standard_sd": 0.04392827332393362,
+  "team_type_same": 0.895,
+  "strategy_win_share": {
+   "power": 0.205,
+   "standard": 0.795,
+   "small": 0.0
+  },
+  "most_frequent_top3": {
+   "H01:s_eye": 0.735,
+   "H02:s_eye": 0.645,
+   "H10:s_contact": 0.625,
+   "H03:s_contact": 0.46,
+   "H07:s_eye": 0.27,
+   "H12:s_eye": 0.11
+  }
+ }
+}

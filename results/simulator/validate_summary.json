@@ -1,0 +1,66 @@
+{
+ "league_sim_mean": 4.955475,
+ "league_actual_mean": 4.988438942541862,
+ "league_max_abs_err_pct": 1.3404224973992296,
+ "n_team_seasons": 40,
+ "item_correction_trained_on": "MLB 2015-2022",
+ "player_R2_KBO_MLB_2023+": {
+  "K": {
+   "type_only": 0.27178413305434634,
+   "type_items": 0.9147443660126015
+  },
+  "BB_HBP": {
+   "type_only": 0.3292794497371364,
+   "type_items": 0.9293746970992731
+  },
+  "1B": {
+   "type_only": 0.36496588028849064,
+   "type_items": 0.8995651508458646
+  },
+  "2B": {
+   "type_only": 0.020581865408349942,
+   "type_items": 0.4900399141810331
+  },
+  "3B": {
+   "type_only": 0.038374811221552396,
+   "type_items": 0.5546727618638395
+  },
+  "HR": {
+   "type_only": 0.2739048165306116,
+   "type_items": 0.7299866967848263
+  },
+  "SB_att": {
+   "type_only": 0.05071762576604266,
+   "type_items": 0.5321046814279073
+  }
+ },
+ "team_corr_sim_actual_rates": 0.8391533755074297,
+ "team_bias_sim_actual_rates": 0.48320450730676984,
+ "team_corr_sim_type_mix": -0.09782447027841053,
+ "team_bias_sim_type_mix": 0.40843450730676983,
+ "team_corr_sim_type_items": 0.4655573005363722,
+ "team_bias_sim_type_items": 0.7672595073067698,
+ "player_mode": "type_items",
+ "pitcher_R2_KBO_MLB_2023+": {
+  "K": {
+   "type_only": 0.41650589651286696,
+   "type_items": 0.8807010322218172
+  },
+  "BB_HBP": {
+   "type_only": 0.4100942027256358,
+   "type_items": 0.8989715768176311
+  },
+  "1B": {
+   "type_only": 0.32584723569346996,
+   "type_items": 0.4434631199315128
+  },
+  "2B_3B": {
+   "type_only": 0.11069029527908325,
+   "type_items": 0.13999162211207572
+  },
+  "HR": {
+   "type_only": 0.23988509545576708,
+   "type_items": 0.26466140505435476
+  }
+ }
+}

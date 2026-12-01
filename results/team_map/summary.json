@@ -1,0 +1,67 @@
+{
+ "n_team_seasons": 342,
+ "axes": [
+  "h0",
+  "h1",
+  "h2",
+  "h3",
+  "p0",
+  "p1",
+  "p2",
+  "p3",
+  "p4"
+ ],
+ "pca_d": 4,
+ "pick": {
+  "space": "raw",
+  "k": 2,
+  "silhouette": 0.22911361193116206,
+  "null_silhouette": 0.15133305726663923,
+  "null_sd": 0.008568192445377168,
+  "gap": 0.07778055466452283,
+  "boot_ARI": 0.8636526361677249,
+  "season_ARI": 0.7895077887324032
+ },
+ "school_profile": {
+  "h0": 0.2646,
+  "h1": 0.2953,
+  "h2": 0.2328,
+  "h3": 0.2073,
+  "p0": 0.1232,
+  "p1": 0.1944,
+  "p2": 0.2465,
+  "p3": 0.2018,
+  "p4": 0.234
+ },
+ "school_team_type_prob": [
+  0.7617,
+  0.2383
+ ],
+ "school_team_type": 0,
+ "distance_percentile_of_nearest": 0.8625730994152047,
+ "neighbors_style_mean": {
+  "K_rate_rel": 0.961,
+  "BB_rate_rel": 0.956,
+  "1B_rate_rel": 1.038,
+  "XBH_rate_rel": 1.031,
+  "HR_rate_rel": 0.933,
+  "SB_att_per_on1_rel": 1.118,
+  "SH_rate_rel": 0.993,
+  "sim_R_rel": 0.993
+ },
+ "neighbors_KBO_R_per_9": 4.716747523834563,
+ "short_types": [
+  "patient"
+ ],
+ "corr_type_share_vs_runs": {
+  "aggressive swinger": -0.308,
+  "singles & speed": -0.324,
+  "power & strikeouts": 0.267,
+  "patient": 0.368,
+  "SP walks": -0.305,
+  "SP contact": -0.243,
+  "SP strikeout ace": 0.381,
+  "RP power": 0.109,
+  "RP contact": 0.084
+ }
+}

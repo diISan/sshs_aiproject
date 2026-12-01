@@ -62,6 +62,16 @@
 
 `python scripts/data/build_features.py`로 위 가공 결과에서 선수-시즌 피처 표를 만든다. 파크팩터와 리그·시즌 대비 보정이 모두 들어가며, 모델은 이 표만 읽는다. 피처 정의, 보정 방법, 남은 검증은 `docs/features.md`에 정리했다.
 
+## 시뮬레이터와 예시 설문
+
+| 경로 | 만드는 명령 | 내용 |
+| --- | --- | --- |
+| `processed/sim/transition_rules.{npz,csv}`, `rules_meta.json` | `python scripts/sim/simulator.py rules` | KBO 플레이 기록 2023~2026에서 센 상태 전이표(타석 결과 × 주자 × 아웃 → 다음 주자, 늘어난 아웃, 득점) |
+| `processed/sim/item_correction.json` | `python scripts/sim/simulator.py validate` | 유형 가중 분포에 더하는 설문 문항 보정 계수(타자·투수) |
+| `example/school_survey_example.csv` | `python scripts/data/example_survey.py` | 예시 설문. 가상 야구부 타자 12명·투수 5명의 평가자별 응답(실제 부원 아님) |
+| `example/school_roster_truth.csv` | 같은 명령 | 예시 설문을 만들 때 정한 부원별 능력 수준과 역할 |
+| `processed/model/school_type_probs_example.csv` | `python scripts/models/model_b.py predict --survey data/example/school_survey_example.csv --out ...` | 예시 설문의 부원별 유형 확률 |
+
 ## 야구부 데이터 취급
 
 - 설문은 참여 동의를 받고, 이름 대신 익명 코드를 쓴다.
