@@ -37,12 +37,12 @@ docs/model_b.md   모델 B 문항 묶음, 가상 설문, 모델 비교, 결과
 docs/simulator.md 시뮬레이터, 갈래 1·2, 종합 방향, 순위 유지율 (보고서용)
 docs/role_model.md 부원별 롤모델 프로 선수-시즌과 발전 방향 (시연용)
 docs/demo.md      발표 데모 화면 구성, 계산, 데이터 파일 형식
-docs/final/       모델별 시도와 평가(model_evaluation.md), 발표 PPT 초안과 생성 스크립트
+docs/final/       모델별 시도와 평가(model_evaluation.md), 발표 PPT와 생성 스크립트, 데모 영상(demo_video.mp4)
 data/           가공 결과와 KBO 원본 (MLB 원본·야구부 원본은 제외). example/은 예시 설문, processed/sim/은 진루 규칙
 scripts/data/   수집·가공 스크립트, build_features.py, check_features.py(피처 검증), example_survey.py(예시 설문)
 scripts/models/ model_a.py(모델 A 실행·최종 유형 출력), model_a_figures.py, model_b.py(모델 B 평가·배포·설문 변환), model_b_figures.py, role_model.py(롤모델·발전 방향), baselines.py(기본 방법 비교), deepaa.py·run_deepaa.py(DeepAA 비교 실험)
 scripts/sim/    simulator.py(시뮬레이터·검증), team_map.py(갈래 1), scenarios.py(갈래 2·종합·순위 유지율), sim_figures.py
-scripts/demo/   export_demo_data.py(데모 데이터 내보내기)
+scripts/demo/   export_demo_data.py(데모 데이터 내보내기), record_demo_video.js(데모 영상 녹화)
 scripts/final_figures.py  발표 자료용 유형 프로필 그림(results/final_figures/)
 demo/           발표 데모 화면(정적 HTML/CSS/JS, data/는 내보낸 데이터). PRODUCT.md·DESIGN.md가 화면 기준
 notebooks/      Colab 노트북 01~07 (01~03 윤이산, 04~06 이찬율, 07 공통)

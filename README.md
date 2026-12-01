@@ -40,7 +40,7 @@ python scripts/models/role_model.py run                             # 롤모델�
 python scripts/models/baselines.py runs                             # 기본 방법 비교 (model_a, model_b, runs, comparables)
 ```
 
-발표 데모는 `demo/index.html`을 브라우저로 열면 된다(서버, 인터넷 불필요).
+발표 데모는 `demo/index.html`을 브라우저로 열면 된다(서버, 인터넷 불필요). 녹화한 데모 영상은 `docs/final/demo_video.mp4`다.
 
 피처 표를 처음부터 다시 만들려면 MLB 원본(약 1.4GB)이 필요하다. `python scripts/data/fetch_mlb.py`로 받은 뒤 `python scripts/data/build_features.py`를 실행한다. 제출 파일에는 가공된 표(`data/processed/`)가 들어 있어 이 단계 없이 모든 모델을 돌릴 수 있다.
 

@@ -1,0 +1,199 @@
+// 발표 데모 화면(demo/index.html)을 정해진 순서로 조작하며 녹화해 docs/final/demo_video.mp4를 만든다.
+//   node scripts/demo/record_demo_video.js   (저장소 루트에서, playwright와 ffmpeg 필요)
+// 화면 갱신 프레임을 고화질 JPEG로 받아 시각에 맞춰 이어 붙이므로 글자가 선명하게 남는다.
+const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '../..');
+const PAGE = 'file://' + path.join(ROOT, 'demo/index.html');
+const VIDEO = path.join(ROOT, 'docs/final/demo_video.mp4');
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-video-'));
+const OUT = path.join(TMP, 'frames');
+fs.mkdirSync(OUT);
+
+// 화면 위에 마우스 커서, 클릭 표시, 아래 자막, 처음과 끝 안내 화면을 덧그리는 코드다.
+const OVERLAY = `
+(() => {
+  const st = document.createElement('style');
+  st.textContent = \`
+    #rec-cursor{position:fixed;left:0;top:0;width:22px;height:22px;margin:-3px 0 0 -3px;z-index:99999;pointer-events:none;
+      transition:transform .05s linear}
+    #rec-cursor svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+    .rec-ripple{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #1f3f99;
+      z-index:99998;pointer-events:none;animation:rec-rip .55s ease-out forwards}
+    @keyframes rec-rip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+    #rec-cap{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:1120px;z-index:99990;
+      background:rgba(17,17,17,.88);color:#fff;font-size:21px;line-height:1.45;padding:10px 22px;border-radius:8px;
+      opacity:0;transition:opacity .35s;pointer-events:none;text-align:center;word-break:keep-all}
+    #rec-card{position:fixed;inset:0;z-index:100000;background:#fff;color:#111;display:flex;flex-direction:column;
+      justify-content:center;padding:0 110px;opacity:0;transition:opacity .5s;pointer-events:none;word-break:keep-all}
+    #rec-card h1{font-size:46px;margin:0 0 14px;font-weight:700}
+    #rec-card p{font-size:22px;margin:6px 0;color:#333}
+    #rec-card ul{font-size:24px;line-height:1.7;margin:18px 0 0;padding-left:28px}
+    #rec-card .small{font-size:18px;color:#666;margin-top:26px}
+  \`;
+  document.head.appendChild(st);
+  const c = document.createElement('div');
+  c.id = 'rec-cursor';
+  c.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2 L3 18 L7.5 13.8 L10.6 20.4 L13.4 19.1 L10.4 12.6 L16.6 12.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(c);
+  document.addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }, true);
+  document.addEventListener('mousedown', (e) => {
+    const r = document.createElement('div'); r.className = 'rec-ripple';
+    r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.appendChild(r); setTimeout(() => r.remove(), 700);
+  }, true);
+  const cap = document.createElement('div'); cap.id = 'rec-cap'; document.body.appendChild(cap);
+  const card = document.createElement('div'); card.id = 'rec-card'; document.body.appendChild(card);
+  window.__cap = (t) => { if (!t) { cap.style.opacity = 0; return; } cap.innerHTML = t; cap.style.opacity = 1; };
+  window.__card = (h) => { if (!h) { card.style.opacity = 0; return; } card.innerHTML = h; card.style.opacity = 1; };
+})();
+`;
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const page = await ctx.newPage();
+  await page.goto(PAGE);
+  await page.waitForTimeout(600);
+  await page.evaluate(OVERLAY);
+
+  // 화면이 바뀔 때마다 오는 프레임을 시각과 함께 JPEG 파일로 저장한다.
+  const cdp = await ctx.newCDPSession(page);
+  const frames = [];
+  cdp.on('Page.screencastFrame', async (f) => {
+    const name = `f${String(frames.length).padStart(5, '0')}.jpg`;
+    fs.writeFileSync(path.join(OUT, name), Buffer.from(f.data, 'base64'));
+    frames.push({ name, t: f.metadata.timestamp });
+    try { await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }); } catch (e) {}
+  });
+
+  // 커서를 사람처럼 천천히 옮기고 누르는 도우미와 화면 요소 선택자다.
+  let mx = 640, my = 400;
+  const SLOW = 1.4;
+  const wait = (ms) => page.waitForTimeout(Math.round(ms * SLOW));
+  const moveTo = async (x, y) => {
+    const d = Math.hypot(x - mx, y - my);
+    const steps = Math.max(8, Math.round(d / 14));
+    await page.mouse.move(x, y, { steps });
+    mx = x; my = y;
+  };
+  const center = async (sel) => {
+    const b = await page.locator(sel).first().boundingBox();
+    if (!b) throw new Error('no box: ' + sel);
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  const hover = async (sel, ms = 600) => { const [x, y] = await center(sel); await moveTo(x, y); await wait(ms); };
+  const click = async (sel, ms = 700) => {
+    const [x, y] = await center(sel); await moveTo(x, y); await wait(180);
+    await page.mouse.down(); await wait(70); await page.mouse.up(); await wait(ms);
+  };
+  const cap = async (t, ms = 0) => { await page.evaluate((s) => window.__cap(s), t); if (ms) await wait(ms); };
+  const card = async (h, ms = 0) => { await page.evaluate((s) => window.__card(s), h); if (ms) await wait(ms); };
+  const score = (item, v) => `#survey tr[data-item="${item}"] input[value="${v}"] + span`;
+  const rater = (r) => `#rater-tabs button[data-rater="${r}"]`;
+  const member = (c) => `#roster label:has-text("${c}")`;
+  const league = (l) => `#league-switch label:has-text("${l}")`;
+
+  // 시작 안내 화면을 띄운 뒤 녹화를 시작한다.
+  await page.mouse.move(mx, my);
+  await card(`<h1>선수 유형 분석 데모</h1>
+    <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
+    <ul><li>설문: 부원 한 명을 자기 자신과 동료 두 명이 평가</li><li>유형: 설문 연결 모델이 유형 확률을 계산</li>
+    <li>목표 시즌과 발전 방향: 같은 유형에서 잘한 프로 시즌과 비교</li></ul>
+    <p class="small">화면의 부원과 응답은 예시 설문이다(실제 부원 아님).</p>`);
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, everyNthFrame: 1 });
+  await wait(4600);
+  await card('');
+  await wait(900);
+
+  // 장면 1: H01의 설문 입력 방식을 보여 준다.
+  await cap('부원 한 명을 자기 자신과 동료 두 명이 문항마다 1~5점으로 평가한다');
+  await hover('#roster', 900);
+  await click(rater(1), 900);
+  await click(rater(2), 900);
+  await click(rater(0), 700);
+  await cap('문항에 마우스를 올리면 점수별 행동 기준이 보인다. 점수는 상대 팀 선수들과 비교한 위치다');
+  await hover('#survey tr[data-item="s_eye"] td.item', 2600);
+  await hover('#survey tr[data-item="s_speed"] td.item', 2600);
+
+  // 장면 2: 세 명의 평균 점수로 낸 유형 확률을 보여 준다.
+  await cap('세 명의 평균 점수를 설문 연결 모델에 넣으면 유형 확률이 나온다. H01은 단타·주루형 78%');
+  await hover('#survey tr[data-item="s_speed"] td.num:last-child', 1200);
+  await hover('#type-title', 1400);
+  await hover('#probs li:nth-child(2)', 2600);
+
+  // 장면 3: 닮은 목표 시즌과 리그 필터를 보여 준다.
+  await cap('같은 유형에서 성적 상위 20%인 프로 시즌 가운데 설문 문항이 가장 가까운 시즌을 목표로 고른다');
+  await hover('#target-main', 4200);
+  await cap('리그를 KBO로 좁히면 LG 신민재의 2025 시즌이 목표가 된다');
+  await click(league('KBO'), 3600);
+  await click(league('전체'), 1200);
+
+  // 장면 4: 목표 시즌과 비교한 발전 방향을 보여 준다.
+  await cap('목표 시즌과 문항별 리그 백분위를 비교해 차이가 큰 능력을 키울 능력으로 고른다');
+  await hover('#growth-summary', 2200);
+  await hover('#bars li[data-item="s_power"]', 3400);
+
+  // 장면 5: H03의 응답을 바꾸면 유형과 목표 시즌이 함께 바뀌는 것을 보여 준다.
+  await cap('H03은 공을 잘 보는 장타자로, 선구형에 가깝다');
+  await click(member('H03'), 3000);
+  await cap('세 명이 모두 "초구부터 적극적으로 치고 공을 오래 보지 않는다"고 답을 바꿔 보면');
+  for (const r of [0, 1, 2]) {
+    await click(rater(r), 450);
+    await click(score('s_aggr', 5), 450);
+    await click(score('s_patience', 1), 650);
+  }
+  await cap('유형이 적극 스윙형(81%)으로 바뀌고, 목표 시즌은 NC 박건우의 2023 시즌, 키울 능력은 안타 생산이 된다');
+  await hover('#type-title', 2000);
+  await hover('#target-main', 2200);
+  await hover('#growth-summary', 2400);
+  await click('#reset', 1200);
+
+  // 장면 6: 투수 P01의 체력 응답을 바꿔 같은 흐름을 보여 준다.
+  await cap('투수도 같은 방식이다. P01은 구위와 체력이 좋은 삼진형 에이스에 가깝다');
+  await click('#group-switch label:has-text("투수")', 1200);
+  await click(member('P01'), 1200);
+  await hover('#type-title', 1600);
+  await hover('#target-main', 1800);
+  await cap('세 명이 모두 체력을 1점으로 낮추면 짧게 던지는 맞혀 잡는 불펜에 가까워진다');
+  for (const r of [0, 1, 2]) {
+    await click(rater(r), 450);
+    await click(score('s_stamina', 1), 650);
+  }
+  await hover('#type-title', 2200);
+  await cap('KBO로 좁히면 KT 박영현의 2023 시즌이 목표가 되고, 키울 능력은 체력이다');
+  await click(league('KBO'), 3000);
+  await hover('#growth-summary', 2600);
+
+  // 끝 안내 화면으로 정리한다.
+  await cap('');
+  await card(`<h1>정리</h1>
+    <ul><li>설문 세 명의 평균 점수로 유형 확률을 낸다(평가자 3명 기준 정확도 75%)</li>
+    <li>같은 유형에서 성적 상위 20%인 프로 시즌 중 가장 닮은 시즌을 목표로 삼는다</li>
+    <li>목표 시즌과의 문항 차이로 키울 능력을 정한다</li></ul>
+    <p class="small">전제: 설문 점수가 프로 리그 안 백분위에 대응한다. 기록지 없이 설문만으로 계산한다.</p>`);
+  await wait(5700);
+
+  // 프레임마다 다음 프레임까지의 시간을 붙여 ffmpeg로 30fps, 1080p mp4를 만든다.
+  const end = Date.now() / 1000;
+  await cdp.send('Page.stopScreencast');
+  await page.waitForTimeout(300);
+  await browser.close();
+  const lines = [];
+  frames.forEach((f, i) => {
+    const next = i + 1 < frames.length ? frames[i + 1].t : end;
+    lines.push(`file '${path.join(OUT, f.name)}'`, `duration ${Math.max(0.001, next - f.t).toFixed(4)}`);
+  });
+  lines.push(`file '${path.join(OUT, frames[frames.length - 1].name)}'`);
+  const list = path.join(TMP, 'list.txt');
+  fs.writeFileSync(list, lines.join('\n'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list,
+    '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '18',
+    '-preset', 'slow', '-movflags', '+faststart', VIDEO]);
+  fs.rmSync(TMP, { recursive: true, force: true });
+  console.log('저장:', path.relative(ROOT, VIDEO), `(${(end - frames[0].t).toFixed(1)}초)`);
+})();
