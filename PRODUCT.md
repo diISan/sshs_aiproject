@@ -51,10 +51,14 @@ delegated: 빌드 없이 열리는 정적 HTML/CSS/JS. 파이썬(Colab) 코드�
 - 시뮬레이터, 갈래 1(팀 유형 진단), 갈래 2(선수·타순·작전 시나리오)는 이찬율 담당이다. 그 출력의 형식은 이찬율과 맞춰야 한다.
 - 유형 확률은 하나의 유형으로 단정하지 않고 확률로 보여 준다.
 
+12/1에 정한 것(데모 화면):
+
+- 데모는 예시 설문(실제 부원 아님)으로 부원 한 명의 유형, 같은 유형의 닮은 목표 시즌, 발전 방향을 보여 준다. 설문 점수는 화면에서 바로 고칠 수 있다.
+- 기록지 입력과 '문항 1점 향상' 같은 가정 효과는 데모에 넣지 않는다.
+- 판정 모델(모델 B)은 `demo/data/model_b.js` 한 파일로 교체할 수 있는 형식으로 둔다(`docs/demo.md`).
+
 정하지 않은 것:
 
-- 시뮬레이터를 브라우저에서 실시간으로 돌릴지, 미리 계산한 결과만 보여 줄지
-- 데모 입력이 실제 야구부 설문인지, 가상 로스터인지(설문 실시 여부를 아직 확인하지 못했다)
 - 프로젝트 이름(가제 '밥값 좀 하렴'은 바꾸기로 했다)
 
 ## Brand Commitments
@@ -70,14 +74,18 @@ delegated: 빌드 없이 열리는 정적 HTML/CSS/JS. 파이썬(Colab) 코드�
 - 방법과 검증 문서: `docs/model_a.md`, `docs/features.md`, 계획서 `docs/plan/v2_school-baseball_2026-11-11.md`
 - 설문 문항과 대응표: `docs/survey/README.md`(점수별 행동 기준 칸은 비어 있다)
 
+12/1에 더해진 것:
+
+- 설문 연결 모델 결과: `docs/model_b.md`, `results/model_b/`, `results/models/model_b.joblib`
+- 예시 설문(가상 야구부 17명): `data/example/`, 그 확률 `data/processed/model/school_type_probs_example.csv`
+- 시뮬레이터와 갈래 1·2, 종합 방향(예시 설문 기준): `docs/simulator.md`, `results/simulator/`, `results/team_map/`, `results/scenarios/`
+
 아직 없는 것(화면에서 만들어 내면 안 된다):
 
 - 실제 야구부 설문 응답과 부원 수
-- 설문 연결 모델의 실행 결과(정확도, 보정 지표)
-- 시뮬레이터의 기대 득점, 추천 타순, 우선 훈련 항목, 순위 유지율
 - 야구부 경기 기록지
 
-이 값이 필요한 자리에 임시 값을 쓸 때는 화면에서 예시 값임을 밝힌다.
+예시 설문에서 나온 값은 화면에서 예시임을 밝힌다.
 
 ## Product Principles
 

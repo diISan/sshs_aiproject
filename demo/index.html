@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>선수 유형 데모</title>
+  <meta name="description" content="부원 설문으로 선수 유형을 정하고, 같은 유형에서 잘한 프로 시즌과 비교해 발전 방향을 보여 주는 발표 데모">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>선수 유형 분석</h1>
+      <p>설문 기반 선수 유형 분석으로 학교 야구부의 팀 방향을 정하는 AI</p>
+    </div>
+    <div class="seg seg-lg" role="radiogroup" aria-label="선수 구분" id="group-switch">
+      <label><input type="radio" name="group" value="hitter" checked><span>타자</span></label>
+      <label><input type="radio" name="group" value="pitcher"><span>투수</span></label>
+    </div>
+    <div class="status">
+      <span class="tag tag-example">예시 설문 · 실제 부원 아님</span>
+      <span class="model-name" id="model-name"></span>
+    </div>
+  </header>
+
+  <div class="problem">
+    <p>우리 야구부는 경기 기록이 거의 없어, 부원 세 명의 설문으로 유형을 정하고 같은 유형의 잘한 프로 시즌과 비교해 키울 능력을 찾는다.</p>
+    <ol class="steps" aria-label="진행 순서">
+      <li>설문</li>
+      <li>유형</li>
+      <li>목표 시즌·발전 방향</li>
+    </ol>
+  </div>
+
+  <main class="layout">
+    <section class="panel panel-input" aria-labelledby="input-title">
+      <div class="panel-head">
+        <h2 id="input-title">설문</h2>
+        <button type="button" class="btn-quiet" id="reset">예시 응답으로 되돌리기</button>
+      </div>
+
+      <div class="roster" id="roster" role="radiogroup" aria-label="부원 선택"></div>
+      <p class="member-note" id="member-note"></p>
+
+      <div class="rater-tabs" role="tablist" aria-label="평가자" id="rater-tabs"></div>
+
+      <table class="survey" id="survey">
+        <thead>
+          <tr>
+            <th scope="col">문항</th>
+            <th scope="col" id="score-col">점수</th>
+            <th scope="col" class="num">세 명</th>
+            <th scope="col" class="num">평균</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="anchor" id="anchor" aria-live="polite"></p>
+    </section>
+
+    <section class="panel panel-result" aria-labelledby="type-title">
+      <div class="type-head">
+        <h2 id="type-title" aria-live="polite"></h2>
+        <p class="type-desc" id="type-desc"></p>
+      </div>
+      <ol class="probs" id="probs" aria-label="유형 확률"></ol>
+
+      <div class="result-grid">
+        <div class="target" aria-labelledby="target-title">
+          <div class="sub-head">
+            <h3 id="target-title">닮은 목표 시즌</h3>
+            <div class="seg seg-sm" role="radiogroup" aria-label="리그" id="league-switch">
+              <label><input type="radio" name="league" value="all" checked><span>전체</span></label>
+              <label><input type="radio" name="league" value="KBO"><span>KBO</span></label>
+              <label><input type="radio" name="league" value="MLB"><span>MLB</span></label>
+            </div>
+          </div>
+          <p class="hint">같은 유형 성적 상위 20% 중 나와 가장 닮은 시즌</p>
+          <div class="target-main" id="target-main"></div>
+          <div class="target-alts" id="target-alts"></div>
+        </div>
+
+        <div class="growth" aria-labelledby="growth-title">
+          <div class="sub-head">
+            <h3 id="growth-title">발전 방향</h3>
+            <div class="legend" aria-hidden="true">
+              <span><i class="mk mk-me"></i>나</span>
+              <span><i class="mk mk-target"></i>목표 시즌</span>
+            </div>
+          </div>
+          <p class="growth-summary" id="growth-summary"></p>
+          <ul class="bars" id="bars"></ul>
+          <p class="axis-note" id="axis-note"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+
+  <script src="data/model_b.js"></script>
+  <script src="data/demo_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

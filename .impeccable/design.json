@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T01:25:56+00:00",
+  "title": "Design System: 선수 유형 분석 발표 데모",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "회청색 바탕",
+        "canonical": "oklch(95.7% 0.006 255.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#252628",
+          "#434547",
+          "#646669",
+          "#87898c",
+          "#acaeb0",
+          "#d0d1d3",
+          "#edeef0"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "흰 면",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "먹색",
+        "canonical": "oklch(21.7% 0.022 260.5)",
+        "tonalRamp": [
+          "#090b0e",
+          "#23272c",
+          "#40454e",
+          "#5f6672",
+          "#838a95",
+          "#a9aeb7",
+          "#cdd1d8",
+          "#eceff3"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "진회색",
+        "canonical": "oklch(40.0% 0.030 261.9)",
+        "tonalRamp": [
+          "#090b0f",
+          "#22272e",
+          "#3f4551",
+          "#5d6676",
+          "#818a99",
+          "#a7aebb",
+          "#ccd1db",
+          "#ebeff5"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "회색",
+        "canonical": "oklch(50.9% 0.029 263.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#22272e",
+          "#3f4551",
+          "#5e6676",
+          "#818999",
+          "#a7aebb",
+          "#ccd1db",
+          "#ebeff5"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "경계선",
+        "canonical": "oklch(88.9% 0.014 258.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#24272a",
+          "#42454b",
+          "#62666e",
+          "#858991",
+          "#aaaeb4",
+          "#ced1d5",
+          "#eceff2"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "옅은 경계선",
+        "canonical": "oklch(93.6% 0.009 258.3)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#252629",
+          "#434549",
+          "#63666b",
+          "#86898e",
+          "#abaeb2",
+          "#cfd1d4",
+          "#edeef0"
+        ]
+      },
+      "track": {
+        "role": "neutral",
+        "displayName": "막대 홈",
+        "canonical": "oklch(92.9% 0.011 256.7)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#252729",
+          "#424549",
+          "#62666c",
+          "#85898f",
+          "#abaeb3",
+          "#cfd1d4",
+          "#edeef1"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "짙은 남색",
+        "canonical": "oklch(41.2% 0.141 262.1)",
+        "tonalRamp": [
+          "#020a1f",
+          "#11254b",
+          "#25437c",
+          "#3a63b1",
+          "#6088d3",
+          "#8daeea",
+          "#b9d2ff",
+          "#deefff"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "남색 위 흰 글자",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "옅은 남색",
+        "canonical": "oklch(93.9% 0.019 263.0)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#24262c",
+          "#41454d",
+          "#616671",
+          "#848994",
+          "#aaaeb6",
+          "#ced1d7",
+          "#eceef3"
+        ]
+      },
+      "warn-bg": {
+        "role": "neutral",
+        "displayName": "예시 표시 노랑 바탕",
+        "canonical": "oklch(96.6% 0.040 88.2)",
+        "tonalRamp": [
+          "#0d0b05",
+          "#2b261a",
+          "#4c4433",
+          "#6f654e",
+          "#928872",
+          "#b5ad9b",
+          "#d6d1c3",
+          "#f2eee5"
+        ]
+      },
+      "warn-ink": {
+        "role": "neutral",
+        "displayName": "예시 표시 글자",
+        "canonical": "oklch(43.4% 0.090 79.3)",
+        "tonalRamp": [
+          "#120900",
+          "#332307",
+          "#584016",
+          "#806027",
+          "#a38451",
+          "#c3aa83",
+          "#e1ceb2",
+          "#faedd9"
+        ]
+      },
+      "t0": {
+        "role": "tertiary",
+        "displayName": "유형 0 주황",
+        "canonical": "oklch(57.9% 0.162 44.6)",
+        "tonalRamp": [
+          "#1c0300",
+          "#461300",
+          "#762900",
+          "#a94100",
+          "#cd693a",
+          "#e79774",
+          "#fec1a7",
+          "#ffe4d1"
+        ]
+      },
+      "t1": {
+        "role": "tertiary",
+        "displayName": "유형 1 초록",
+        "canonical": "oklch(54.6% 0.109 167.2)",
+        "tonalRamp": [
+          "#001008",
+          "#002f20",
+          "#00523c",
+          "#0b785a",
+          "#489b7d",
+          "#80bda4",
+          "#b1ddca",
+          "#d9f7e9"
+        ]
+      },
+      "t2": {
+        "role": "tertiary",
+        "displayName": "유형 2 보라",
+        "canonical": "oklch(50.6% 0.173 298.6)",
+        "tonalRamp": [
+          "#0f041f",
+          "#2d184c",
+          "#4f307e",
+          "#744bb4",
+          "#9672d6",
+          "#b79ded",
+          "#d8c6ff",
+          "#f3e7ff"
+        ]
+      },
+      "t3": {
+        "role": "tertiary",
+        "displayName": "유형 3 자홍",
+        "canonical": "oklch(52.2% 0.172 356.3)",
+        "tonalRamp": [
+          "#1c010c",
+          "#460c28",
+          "#751e47",
+          "#a83368",
+          "#cd5e8c",
+          "#e88fb0",
+          "#febbd2",
+          "#ffdfef"
+        ]
+      },
+      "t4": {
+        "role": "tertiary",
+        "displayName": "유형 4 황토",
+        "canonical": "oklch(56.5% 0.112 77.6)",
+        "tonalRamp": [
+          "#140900",
+          "#362200",
+          "#5d3e00",
+          "#875d05",
+          "#aa813f",
+          "#c9a878",
+          "#e5cdaa",
+          "#fdecd3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "유형 결과 문장. 유형 이름만 유형 색."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "목표 시즌 선수 이름, 상단 막대 제목(1.25rem)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "패널 제목."
+      },
+      "title-sm": {
+        "displayName": "Title small",
+        "purpose": "결과 패널 소제목."
+      },
+      "body-lg": {
+        "displayName": "Body large",
+        "purpose": "유형 설명과 발전 방향 요약 문장."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "기본 본문, 큰 분할 버튼."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "문제 문장, 백분위 막대 문항 이름."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "칩, 탭, 설문 표, 진행 단계, 확률 막대."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "힌트, 각주, 모델 이름, 예시 표시, 배지."
+      }
+    },
+    "rootFontSize": {
+      "value": "clamp(12px, min(1.25vw, 2.2222vh), 24px)",
+      "purpose": "1280×720에서 16px. 모든 rem 값의 기준이며 프로젝터 화면 크기에 맞춰 함께 변한다. 900px 이하에서는 15px 고정."
+    },
+    "shadows": [
+      {
+        "name": "selected-chip-ring",
+        "value": "inset 0 0 0 1px var(--accent)",
+        "purpose": "선택된 부원 칩의 테두리를 2px로 보이게 하는 선택 표시. 높이 표현이 아니며 다른 곳에 쓰지 않는다."
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid var(--accent); outline-offset: 2px",
+        "purpose": "모든 조작 요소의 키보드 포커스."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "모든 전이의 곡선(--ease)."
+      },
+      {
+        "name": "data-move",
+        "value": "420ms",
+        "purpose": "확률 막대 폭, 백분위 점 위치, 두 점 사이 구간의 이동."
+      },
+      {
+        "name": "control-state",
+        "value": "160ms",
+        "purpose": "분할 버튼, 부원 칩의 상태 변화."
+      },
+      {
+        "name": "score-state",
+        "value": "140ms",
+        "purpose": "점수 버튼의 상태 변화."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none",
+        "purpose": "prefers-reduced-motion: reduce에서 모든 전이를 끈다."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "900px",
+        "purpose": "이하에서 한 열로 쌓고 루트 15px 고정. 확인용 배치."
+      }
+    ],
+    "layout": {
+      "panels": "38fr : 62fr",
+      "resultGrid": "42fr : 58fr",
+      "pageGutter": "1.5rem",
+      "panelGap": "1rem",
+      "baseViewport": "1280×720, 스크롤 없음"
+    },
+    "scope": "발표 데모 화면(demo/index.html)에만 적용한다. 팀 화면, 보고서 화면 등 다른 화면의 프로젝트 전체 규칙이 아니다."
+  },
+  "components": [
+    {
+      "name": "분할 선택 버튼",
+      "kind": "custom",
+      "refersTo": "segmented-option",
+      "description": "타자/투수 전환과 리그 필터. 숨긴 라디오 버튼, 선택은 남색으로 채운다.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"선수 구분\"><label><input type=\"radio\" name=\"ds-g\" checked><span>타자</span></label><label><input type=\"radio\" name=\"ds-g\"><span>투수</span></label></div>",
+      "css": ".ds-seg{display:inline-flex;border:1px solid var(--line,#d5dbe4);border-radius:6px;background:var(--surface,#fff);padding:2px;gap:2px;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif} .ds-seg label{position:relative;cursor:pointer} .ds-seg input{position:absolute;opacity:0;pointer-events:none} .ds-seg span{display:block;padding:.35rem 1.4rem;border-radius:4px;color:var(--ink-2,#3f4858);font-weight:500;transition:background-color 160ms cubic-bezier(.16,1,.3,1),color 160ms cubic-bezier(.16,1,.3,1)} .ds-seg label:hover span{background:var(--line-2,#e6eaf0)} .ds-seg input:checked+span{background:var(--accent,#1c4596);color:var(--accent-ink,#fff)} .ds-seg input:focus-visible+span{outline:3px solid var(--accent,#1c4596);outline-offset:2px}"
+    },
+    {
+      "name": "부원 선택 칩",
+      "kind": "chip",
+      "refersTo": "roster-chip",
+      "description": "익명 코드 앞에 가장 가능성 높은 유형 색 점을 둔 칩. 선택은 남색 2px 테두리와 옅은 남색 바탕.",
+      "html": "<div class=\"ds-roster\" role=\"radiogroup\" aria-label=\"부원 선택\"><label><input type=\"radio\" name=\"ds-r\" checked><span style=\"--dot:#c4520c\">H01</span></label><label><input type=\"radio\" name=\"ds-r\"><span style=\"--dot:#0d8463\">H02</span></label><label><input type=\"radio\" name=\"ds-r\"><span style=\"--dot:#7446b8\">H03</span></label></div>",
+      "css": ".ds-roster{display:grid;grid-template-columns:repeat(3,4.5rem);gap:.35rem;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif} .ds-roster label{position:relative;cursor:pointer} .ds-roster input{position:absolute;opacity:0;pointer-events:none} .ds-roster span{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.3rem 0;border:1px solid var(--line,#d5dbe4);border-radius:6px;font-size:.85rem;font-weight:500;color:var(--ink-2,#3f4858);background:var(--surface,#fff);transition:border-color 160ms cubic-bezier(.16,1,.3,1),background-color 160ms cubic-bezier(.16,1,.3,1)} .ds-roster span::before{content:\"\";width:.55rem;height:.55rem;border-radius:50%;background:var(--dot,#d5dbe4)} .ds-roster label:hover span{background:var(--line-2,#e6eaf0)} .ds-roster input:checked+span{border-color:var(--accent,#1c4596);background:var(--accent-soft,#e4ebf8);color:var(--ink,#141a24);box-shadow:inset 0 0 0 1px var(--accent,#1c4596)} .ds-roster input:focus-visible+span{outline:3px solid var(--accent,#1c4596);outline-offset:2px}"
+    },
+    {
+      "name": "평가자 탭",
+      "kind": "nav",
+      "refersTo": "rater-tab",
+      "description": "자기·동료 1·동료 2 평가 전환. 선택은 남색 글자와 3px 밑줄.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">자기</button><button role=\"tab\" aria-selected=\"false\">동료 1</button><button role=\"tab\" aria-selected=\"false\">동료 2</button></div>",
+      "css": ".ds-tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line,#d5dbe4);font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif} .ds-tabs button{font:inherit;font-size:.85rem;font-weight:500;color:var(--ink-3,#5d6677);background:none;border:0;border-bottom:3px solid transparent;padding:.3rem .7rem .35rem;margin-bottom:-1px;cursor:pointer} .ds-tabs button:hover{color:var(--ink,#141a24)} .ds-tabs button[aria-selected=\"true\"]{color:var(--accent,#1c4596);border-bottom-color:var(--accent,#1c4596)} .ds-tabs button:focus-visible{outline:3px solid var(--accent,#1c4596);outline-offset:2px;border-radius:3px}"
+    },
+    {
+      "name": "1~5 점수 버튼",
+      "kind": "input",
+      "refersTo": "score-button",
+      "description": "설문 문항마다 다섯 칸의 숨긴 라디오 버튼. 선택된 점수는 남색으로 채운다.",
+      "html": "<div class=\"ds-score\" role=\"radiogroup\" aria-label=\"컨택\"><label><input type=\"radio\" name=\"ds-s\"><span>1</span></label><label><input type=\"radio\" name=\"ds-s\"><span>2</span></label><label><input type=\"radio\" name=\"ds-s\" checked><span>3</span></label><label><input type=\"radio\" name=\"ds-s\"><span>4</span></label><label><input type=\"radio\" name=\"ds-s\"><span>5</span></label></div>",
+      "css": ".ds-score{display:inline-flex;gap:3px;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif;font-variant-numeric:tabular-nums} .ds-score label{position:relative;cursor:pointer} .ds-score input{position:absolute;opacity:0;pointer-events:none} .ds-score span{display:grid;place-items:center;width:1.75rem;height:1.6rem;border:1px solid var(--line,#d5dbe4);border-radius:4px;font-weight:500;color:var(--ink-2,#3f4858);background:var(--surface,#fff);transition:background-color 140ms cubic-bezier(.16,1,.3,1),color 140ms cubic-bezier(.16,1,.3,1),border-color 140ms cubic-bezier(.16,1,.3,1)} .ds-score label:hover span{border-color:var(--accent,#1c4596)} .ds-score input:checked+span{background:var(--accent,#1c4596);border-color:var(--accent,#1c4596);color:var(--accent-ink,#fff)} .ds-score input:focus-visible+span{outline:3px solid var(--accent,#1c4596);outline-offset:2px}"
+    },
+    {
+      "name": "유형 확률 막대",
+      "kind": "custom",
+      "refersTo": "prob-track",
+      "description": "전체 유형의 확률. 유형 색 사각형과 이름, 홈 안의 유형 색 막대, 오른쪽 정렬 값.",
+      "html": "<ol class=\"ds-probs\"><li class=\"is-top\" style=\"--tc:#c4520c;--p:.62\"><span class=\"pn\">적극 스윙형</span><span class=\"tr\"><span class=\"fi\"></span></span><span class=\"pv\">62%</span></li><li style=\"--tc:#0d8463;--p:.21\"><span class=\"pn\">단타·주루형</span><span class=\"tr\"><span class=\"fi\"></span></span><span class=\"pv\">21%</span></li><li style=\"--tc:#7446b8;--p:.17\"><span class=\"pn\">장타·삼진형</span><span class=\"tr\"><span class=\"fi\"></span></span><span class=\"pv\">17%</span></li></ol>",
+      "css": ".ds-probs{list-style:none;margin:0;padding:0;display:grid;gap:.22rem;width:24rem;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif;font-variant-numeric:tabular-nums} .ds-probs li{display:grid;grid-template-columns:8.5rem 1fr 3rem;align-items:center;gap:.6rem;font-size:.85rem} .ds-probs .pn{display:flex;align-items:center;gap:.4rem;color:var(--ink-2,#3f4858);white-space:nowrap} .ds-probs .pn::before{content:\"\";width:.6rem;height:.6rem;border-radius:2px;background:var(--tc);flex:none} .ds-probs li.is-top .pn{color:var(--ink,#141a24);font-weight:700} .ds-probs .tr{display:block;height:.7rem;background:var(--track,#e3e8ef);border-radius:3px;overflow:hidden} .ds-probs .fi{display:block;height:100%;width:100%;background:var(--tc);transform-origin:left center;transform:scaleX(var(--p,0));transition:transform 420ms cubic-bezier(.16,1,.3,1)} .ds-probs .pv{text-align:right;font-weight:500} .ds-probs li.is-top .pv{font-weight:700}"
+    },
+    {
+      "name": "나 vs 목표 백분위 막대",
+      "kind": "custom",
+      "description": "문항별 나(먹색 원)와 목표 시즌(유형 색 테두리 원)의 백분위, 두 점 사이 구간, 50 기준선.",
+      "html": "<ul class=\"ds-bars\" style=\"--tc:#c4520c\"><li><span class=\"bn\">장타력</span><span class=\"bt\" style=\"--a:.35;--b:.82\"><span class=\"mid\"></span><span class=\"gap\"></span><span class=\"dot tg\" style=\"--x:.82\"></span><span class=\"dot me\" style=\"--x:.35\"></span></span><span class=\"bv\"><b>35</b> → 82 <span class=\"ds-badge grow\">키울</span></span></li><li><span class=\"bn\">컨택</span><span class=\"bt\" style=\"--a:.6;--b:.71\"><span class=\"mid\"></span><span class=\"gap\"></span><span class=\"dot tg\" style=\"--x:.6\"></span><span class=\"dot me\" style=\"--x:.71\"></span></span><span class=\"bv\"><b>71</b> → 60 <span class=\"ds-badge strong\">강점</span></span></li></ul>",
+      "css": ".ds-bars{list-style:none;margin:0;padding:0;display:grid;gap:.32rem;width:26rem;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif;font-variant-numeric:tabular-nums} .ds-bars li{display:grid;grid-template-columns:5rem 1fr 7.5rem;align-items:center;gap:.5rem;font-size:.95rem} .ds-bars .bn{color:var(--ink-2,#3f4858);white-space:nowrap} .ds-bars .bt{position:relative;height:1.1rem} .ds-bars .bt::before{content:\"\";position:absolute;left:0;right:0;top:50%;height:.3rem;transform:translateY(-50%);background:var(--track,#e3e8ef);border-radius:2px} .ds-bars .mid{position:absolute;left:50%;top:.1rem;bottom:.1rem;width:1px;background:var(--line,#d5dbe4)} .ds-bars .gap{position:absolute;top:50%;height:.3rem;transform:translateY(-50%);left:calc(var(--a)*100%);width:calc((var(--b) - var(--a))*100%);background:color-mix(in srgb,var(--tc) 45%,transparent);transition:left 420ms cubic-bezier(.16,1,.3,1),width 420ms cubic-bezier(.16,1,.3,1)} .ds-bars .dot{position:absolute;top:50%;width:.8rem;height:.8rem;border-radius:50%;transform:translate(-50%,-50%);left:calc(var(--x)*100%);transition:left 420ms cubic-bezier(.16,1,.3,1)} .ds-bars .me{background:var(--ink,#141a24);z-index:2} .ds-bars .tg{border:2px solid var(--tc);background:var(--surface,#fff);width:.95rem;height:.95rem;z-index:1} .ds-bars .bv{text-align:right;white-space:nowrap;font-size:.85rem;color:var(--ink-2,#3f4858)} .ds-bars .bv b{color:var(--ink,#141a24)} .ds-badge{display:inline-block;font-size:.78rem;font-weight:700;padding:.05rem .35rem;border-radius:3px;margin-left:.3rem} .ds-badge.grow{background:var(--accent,#1c4596);color:var(--accent-ink,#fff)} .ds-badge.strong{background:var(--line-2,#e6eaf0);color:var(--ink-2,#3f4858)}"
+    },
+    {
+      "name": "목표 시즌 띠",
+      "kind": "card",
+      "refersTo": "target-band",
+      "description": "위쪽 2px 유형 색 선과 유형 색 7% 바탕의 띠. 테두리로 감싸지 않는다.",
+      "html": "<div class=\"ds-target\" style=\"--tc:#c4520c\"><div class=\"nm\">예시 선수 2019</div><div class=\"mt\">MLB · 예시 팀</div><dl><div><dt>타율</dt><dd>.301</dd></div><div><dt>출루율</dt><dd>.372</dd></div><div><dt>장타율</dt><dd>.540</dd></div><div><dt>홈런</dt><dd>31</dd></div></dl></div>",
+      "css": ".ds-target{width:20rem;padding:.6rem .75rem;border-top:2px solid var(--tc,#1c4596);background:color-mix(in srgb,var(--tc,#1c4596) 7%,var(--surface,#fff));font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#141a24)} .ds-target .nm{font-size:1.3rem;font-weight:700;letter-spacing:-.01em;line-height:1.2} .ds-target .mt{margin-top:.15rem;font-size:.82rem;color:var(--ink-2,#3f4858)} .ds-target dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem .5rem;margin:.45rem 0 0} .ds-target dl div{display:flex;flex-direction:column} .ds-target dt{font-size:.8rem;color:var(--ink-3,#5d6677)} .ds-target dd{margin:0;font-weight:700;font-size:.95rem}"
+    },
+    {
+      "name": "예시 표시와 배지",
+      "kind": "chip",
+      "refersTo": "tag-example",
+      "description": "예시 값임을 밝히는 노란 알약, 발전 방향의 키울·강점·성향 배지.",
+      "html": "<div class=\"ds-tags\"><span class=\"ds-tag\">예시 설문 · 실제 부원 아님</span><span class=\"b grow\">키울</span><span class=\"b strong\">강점</span><span class=\"b style\">성향</span></div>",
+      "css": ".ds-tags{display:flex;gap:.5rem;align-items:center;font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif} .ds-tag{display:inline-block;font-size:.78rem;font-weight:500;padding:.2rem .55rem;border-radius:999px;background:var(--warn-bg,#fff3d6);color:var(--warn-ink,#6b4a00);white-space:nowrap} .ds-tags .b{display:inline-block;font-size:.78rem;font-weight:700;padding:.05rem .35rem;border-radius:3px} .ds-tags .grow{background:var(--accent,#1c4596);color:var(--accent-ink,#fff)} .ds-tags .strong{background:var(--line-2,#e6eaf0);color:var(--ink-2,#3f4858)} .ds-tags .style{background:none;color:var(--ink-3,#5d6677);border:1px solid var(--line,#d5dbe4);font-weight:500}"
+    },
+    {
+      "name": "조용한 버튼",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "패널 머리의 보조 조작(예시 응답으로 되돌리기). 바탕 없는 남색 글자.",
+      "html": "<button class=\"ds-btn-quiet\" type=\"button\">예시 응답으로 되돌리기</button>",
+      "css": ".ds-btn-quiet{font-family:\"Noto Sans KR\", \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif;font-size:.78rem;color:var(--accent,#1c4596);background:none;border:1px solid transparent;border-radius:4px;padding:.2rem .45rem;cursor:pointer} .ds-btn-quiet:hover{background:var(--accent-soft,#e4ebf8)} .ds-btn-quiet:focus-visible{outline:3px solid var(--accent,#1c4596);outline-offset:2px} .ds-btn-quiet:disabled{color:var(--ink-3,#5d6677);cursor:default;background:none}"
+    }
+  ],
+  "narrative": {
+    "northStar": "교실 프로젝터 위의 작업 화면",
+    "overview": "이 체계는 발표 데모 화면 한 장에만 적용한다. 사용자가 데모 화면에만 쓰기로 고른 일반적인 데모 대시보드 형식이며, 팀 화면과 보고서 화면은 각자 방향을 따로 정한다. 화면은 발표자가 3분 동안 조작하고 청중이 교실 뒤쪽에서 함께 보는 작업 화면이다. 옅은 회청색 바탕 위에 흰 패널 두 개를 38:62로 놓고, 1280×720에서 스크롤 없이 한 화면에 들어간다. 강조색은 남색 하나이고 유형 범주색 다섯 개는 데이터와 유형 이름에만 쓴다. 깊이는 1px 경계선과 바탕 명도 차이로 나타낸다.",
+    "keyCharacteristics": [
+      "중성 바탕, 흰 패널, 1px 경계선으로 나눈 평평한 화면",
+      "남색 강조색 하나, 데이터에만 쓰는 유형 범주색 다섯 개",
+      "모든 크기를 rem으로 적고 루트 크기 하나로 화면 전체를 맞춘다",
+      "숫자는 모두 표 숫자",
+      "백분위는 가로 막대 위의 두 점"
+    ],
+    "rules": [
+      {
+        "name": "The Data-Only Type Color Rule",
+        "body": "t0~t4는 유형 데이터와 유형 이름에만 쓰고, 유형 색이 나오는 자리에는 항상 유형 이름이 함께 있다.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Navy Rule",
+        "body": "조작할 수 있거나 선택된 것은 남색 하나로 표시한다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Example Marker Rule",
+        "body": "노랑은 예시 값 표시에만 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Projector Scale Rule",
+        "body": "글자, 간격, 막대 크기는 rem으로 적고 px는 경계선과 작은 모서리에만 쓴다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "숫자는 모두 표 숫자, 값 열은 오른쪽 정렬.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Screen Rule",
+        "body": "1280×720에서 스크롤 없이 입력과 결과 전체가 보여야 한다.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "층은 1px 선과 바탕 명도로만 나눈다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 새 요소의 크기를 rem으로 적는다.",
+      "Do 유형 색 옆에 유형 이름이나 번호를 둔다.",
+      "Do 선택과 조작 상태는 남색, 포커스는 3px 남색 윤곽선으로 표시한다.",
+      "Do 예시 값 옆에 예시 표시를 둔다.",
+      "Do 1280×720에서 스크롤 없이 들어가는지 확인한다."
+    ],
+    "donts": [
+      "Don't 이 체계를 데모 화면 밖의 기본 규칙으로 쓰지 않는다.",
+      "Don't t0~t4를 화면 틀에 쓰지 않는다.",
+      "Don't 바깥 그림자나 그라데이션으로 패널을 띄우지 않는다.",
+      "Don't 0.75rem보다 작은 글자를 쓰지 않는다.",
+      "Don't 데모 화면에 표지 화면, 장식 그림, 카드 격자를 더하지 않는다."
+    ]
+  }
+}

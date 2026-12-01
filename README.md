@@ -12,9 +12,10 @@ docs/
   plan/       계획서 (v1 프로 리그안, v2 야구부 수정안)
   devlog/     주 1회 개발로그
   survey/     설문 문항, 프로 지표 대응표, 점수별 행동 기준
-  features.md, model_a.md, model_b.md, simulator.md   단계별 방법과 결과
+  features.md, model_a.md, model_b.md, simulator.md, demo.md   단계별 방법과 결과
 data/         데이터와 출처·취급 규칙 (MLB 원본과 야구부 원본은 저장소에 올리지 않음), example/은 예시 설문
-scripts/      data/(수집·가공·예시 설문), models/(모델 A·B), sim/(시뮬레이터, 갈래 1·2, 종합)
+scripts/      data/(수집·가공·예시 설문), models/(모델 A·B), sim/(시뮬레이터, 갈래 1·2, 종합), demo/(데모 데이터 내보내기)
+demo/         발표 데모 화면. index.html을 브라우저로 연다 (docs/demo.md)
 notebooks/    Colab 노트북 01~07 (단계 번호순)
 results/      그림·표 산출물
 supplementary/ 다른 브랜치에서 옮긴 보조 자료 (DeepAA 비교, 기준선 잠재공간 그림, 데모 기획)
