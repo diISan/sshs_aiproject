@@ -1,4 +1,4 @@
-"""supplementary/ 폴더를 dist/supplementary.zip으로 묶는다. 저장소 루트에서 실행한다.
+"""supplementary/ 폴더를 dist/supplementary.zip으로 묶는다.
 
   python scripts/make_supplementary_zip.py
 """
@@ -11,6 +11,7 @@ DST = ROOT / "dist/supplementary.zip"
 
 
 def main():
+    """폴더 안의 파일을 저장소 기준 경로로 zip에 담는다."""
     DST.parent.mkdir(parents=True, exist_ok=True)
     files = sorted(p for p in SRC.rglob("*") if p.is_file() and p.name != ".DS_Store")
     with zipfile.ZipFile(DST, "w", zipfile.ZIP_DEFLATED) as z:

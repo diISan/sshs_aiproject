@@ -1,15 +1,4 @@
-"""KBO 투구 단위 플레이 기록을 Retrosheet 이벤트 형식에 가깝게 가공한다.
-
-입력
-  kbo_pbp_YYYY.parquet        Hugging Face slothman3878/kbo_playbyplay(CC BY 4.0)의 투구 단위 기록, 2023~2026 정규시즌
-                              수집 방법은 파일 다운로드다(fetch 명령, 또는 데이터셋 페이지에서 직접 받기).
-  kbo_gamelogs_2010_2026.csv  kbo_gamecenter.py build의 출력. 점수 대조에만 쓴다.
-
-출력 (--out 폴더)
-  kbo_events_YYYY.csv         타석 단위 이벤트 표 (Retrosheet event file을 표로 펼친 형태)
-  re24_YYYY.csv               24개 주자·아웃 상황별 기대 득점표
-  (선택) evk/YYYY<팀>.EVK     --evk를 주면 Retrosheet 이벤트 파일 꼴의 텍스트 파일을 홈팀별로 쓴다
-  최종 점수가 공식 게임로그와 맞는 경기 수는 화면에만 출력하고, --check-out을 주면 대조표를 파일로 남긴다
+"""KBO 투구 단위 플레이 기록(Hugging Face slothman3878/kbo_playbyplay, CC BY 4.0)을 타석 단위 이벤트 표와 RE24 표로 가공한다.
 
 사용법
   pip install pandas pyarrow
@@ -22,12 +11,10 @@ from pathlib import Path
 import pandas as pd
 
 
-# 네이버 투구 결과 코드를 Retrosheet 투구 문자로 옮긴다.
-# Retrosheet: B 볼, C 루킹 스트라이크, S 헛스윙, F 파울, L 번트 파울, M 번트 헛스윙, X 인플레이
+# 네이버 투구 결과 코드를 Retrosheet 투구 문자(B 볼, C 루킹, S 헛스윙, F 파울, L, M 번트, X 인플레이)로 옮긴다.
 PITCH_TO_RETRO = {"B": "B", "T": "C", "S": "S", "F": "F", "V": "M", "W": "L", "H": "X"}
 
-# 타석 결과를 Retrosheet 이벤트 코드의 앞부분으로 옮긴다.
-# 원자료에 수비수 번호가 없으므로 아웃은 수비 위치 없이 기록한다.
+# 타석 결과를 Retrosheet 이벤트 코드로 옮기며, 원자료에 수비수 번호가 없어 아웃은 수비 위치 없이 적는다.
 EVENT_TO_RETRO = {
     "single": "S",
     "double": "D",
@@ -51,6 +38,7 @@ NOT_AB = {"walk", "hit_by_pitch", "sac_bunt", "sac_fly", "catcher_interference"}
 
 
 def load_pbp(data_dir: Path, years):
+    """연도별 parquet 파일을 읽어 경기, 타석, 투구 순서로 정렬한다."""
     frames = []
     for y in years:
         p = data_dir / f"kbo_pbp_{y}.parquet"
@@ -65,7 +53,7 @@ def load_pbp(data_dir: Path, years):
 
 
 def base_state(r1, r2, r3):
-    """주자 상황을 Retrosheet에서 흔히 쓰는 '123' 꼴 문자열로 나타낸다. 빈 베이스는 '_'."""
+    """주자 상황을 '1_3' 꼴 문자열로 나타낸다."""
     return "".join(c if pd.notna(v) else "_" for c, v in zip("123", (r1, r2, r3)))
 
 
@@ -89,6 +77,7 @@ def pitches_to_events(pbp: pd.DataFrame) -> pd.DataFrame:
     ev.loc[intentional, "event_cd"] = "IW"
     ev["event_cd"] = ev["event_cd"].fillna("NP")  # 타석이 끝나기 전에 이닝이 끝난 경우
 
+    # 공격 팀, 타석 전후 주자 상황, 아웃, 타수와 안타 여부 열을 만든다.
     ev["bat_home"] = ev["inning_topbot"].eq("bot").astype(int)
     ev["base_state"] = [base_state(a, b, c) for a, b, c in zip(ev["on_1b"], ev["on_2b"], ev["on_3b"])]
     ev["post_base_state"] = [
@@ -100,6 +89,7 @@ def pitches_to_events(pbp: pd.DataFrame) -> pd.DataFrame:
     ev["is_pa"] = ev["events"].notna().astype(int)
     ev["g_id"] = ev["game_pk"].str[:13]  # KBO 게임센터의 G_ID와 맞춘 경기 키
 
+    # 이벤트 표에 남길 열 순서다.
     cols = [
         "g_id", "game_pk", "game_date", "away_team", "home_team",
         "inning", "bat_home", "at_bat_number",
@@ -128,12 +118,7 @@ def re24(events: pd.DataFrame) -> pd.DataFrame:
 
 
 def write_evn(events: pd.DataFrame, out_dir: Path, year: int):
-    """Retrosheet 이벤트 파일과 같은 줄 구조로 홈팀별 텍스트 파일을 쓴다.
-
-    원자료에 선발 라인업과 수비 위치가 없어서 start/sub 레코드는 쓰지 않고,
-    id·info·play 레코드만 남긴다. play 줄의 형식은 Retrosheet와 같다.
-    play,이닝,공격팀(0 원정/1 홈),타자ID,카운트,투구문자열,이벤트
-    """
+    """Retrosheet 이벤트 파일과 같은 줄 구조의 홈팀별 텍스트 파일을 쓴다(라인업 정보가 없어 id, info, play 레코드만 쓴다)."""
     for home, g in events.groupby("home_team"):
         lines = []
         for gid, game in g.groupby("game_pk", sort=True):
@@ -167,6 +152,7 @@ HF = "https://huggingface.co/datasets/slothman3878/kbo_playbyplay/resolve/main/v
 
 
 def fetch(data_dir: Path, years):
+    """Hugging Face에서 연도별 parquet와 스키마 파일을 내려받는다."""
     import urllib.request
 
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -177,6 +163,7 @@ def fetch(data_dir: Path, years):
 
 
 def build(data_dir: Path, out: Path, years, gamelog: Path, evn: bool, check_out=None):
+    """연도마다 이벤트 표와 RE24 표를 쓰고, 최종 점수를 공식 경기 기록과 대조한다."""
     out.mkdir(parents=True, exist_ok=True)
     for y in years:
         p = data_dir / f"kbo_pbp_{y}.parquet"
@@ -200,6 +187,7 @@ def build(data_dir: Path, out: Path, years, gamelog: Path, evn: bool, check_out=
 
 
 def main():
+    """fetch는 원자료를 받고, build는 이벤트 표를 만든다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("fetch", "build"):

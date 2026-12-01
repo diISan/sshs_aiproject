@@ -1,0 +1,11 @@
+group,method,n_test,RMSE_next_value,corr_next_value,corr_change
+hitter,regression to mean,780,18.8296,0.5204,0.4438
+hitter,random same type,780,19.5098,0.4615,0.3926
+hitter,item distance (demo),780,18.5227,0.5387,0.4762
+hitter,type + profile shape (role model),780,18.6617,0.5274,0.465
+hitter,type + profile shape + level,780,18.4135,0.5462,0.4818
+pitcher,regression to mean,838,20.6436,0.2764,0.5921
+pitcher,random same type,838,21.1781,0.2641,0.5627
+pitcher,item distance (demo),838,20.725,0.3167,0.5885
+pitcher,type + profile shape (role model),838,20.8843,0.3196,0.5814
+pitcher,type + profile shape + level,838,20.7254,0.3192,0.5883

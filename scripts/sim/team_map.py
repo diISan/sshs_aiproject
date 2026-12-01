@@ -1,9 +1,4 @@
-"""갈래 1: 팀 유형 진단. 프로 팀-시즌의 선수 유형 구성으로 팀 유형 지도를 만들고, 야구부 로스터를 그 위에 놓는다.
-
-팀 프로필은 그 팀-시즌 규정 선수들의 유형 확률 평균이다(타자 4유형은 타석, 투수 5유형은 상대 타자 수로 가중). 팀 유형은 모델 A와
-같은 방식으로 나눈다. 표현 공간 4개(원공간, PCA, 오토인코더 2·3차원) × k = 2~6마다 귀무 대비 실루엣 차이, 부트스트랩 ARI,
-홀수·짝수 시즌 분할 ARI를 재고, 모델 A의 선택 규칙(실행 전에 정한 것)을 그대로 쓴다. 규칙을 통과한 후보가 없으면 팀 유형을 나누지 않고,
-지도 위에서 가장 가까운 프로 팀-시즌들(최근접 20개)로 진단한다.
+"""갈래 1: 프로 팀-시즌의 선수 유형 구성으로 모델 A와 같은 규칙의 팀 유형 지도를 만들고, 야구부 로스터를 그 위에 놓는다.
 
 사용법 (저장소 루트에서)
   python scripts/sim/team_map.py run   [--survey data/processed/model/school_type_probs_example.csv]
@@ -35,7 +30,7 @@ N_NEIGHBORS = 20
 
 
 def team_profiles():
-    """팀-시즌마다 타자·투수 유형 구성과 팀 공격·투구 기록(전체 선수 합산)을 만든다."""
+    """팀-시즌마다 타자, 투수 유형 구성과 팀 공격, 투구 기록(전체 선수 합산)을 만든다."""
     h = pd.read_csv(MODEL / "hitter_types.csv", dtype={"player_id": str})
     p = pd.read_csv(MODEL / "pitcher_types.csv", dtype={"player_id": str})
     hk, pk = h["type"].nunique(), p["type"].nunique()
@@ -57,7 +52,7 @@ def team_profiles():
                         "HR_rate": t["n_hr"] / t["PA"], "XBH_rate": (t["n_double"] + t["n_triple"]) / t["PA"],
                         "1B_rate": t["n_single"] / t["PA"], "SB_att_per_on1": (t["sb"] + t["cs"]) / (t["n_single"] + t["n_ubb"] + t["n_ibb"] + t["n_hbp"]),
                         "SH_rate": t["n_sh"] / t["PA"]})
-    # 리그·시즌 평균 대비 값(1 = 평균)으로 바꿔 리그 수준 차이를 지운다.
+    # 리그, 시즌 평균 대비 값(1 = 평균)으로 바꿔 리그 수준 차이를 지운다.
     rel = off.groupby(level=["league", "season"]).transform(lambda s: s / s.mean()).add_suffix("_rel")
     prof = prof.merge(off.join(rel).reset_index(), on=key, how="left")
     _, team_act = sim.actual_runs_per9()
@@ -66,7 +61,7 @@ def team_profiles():
 
 
 def sim_team_runs(prof):
-    """팀 합산 타석 결과(실제 비율)로 프로 수준 9이닝 기대 득점을 계산하고 리그·시즌 평균 대비로 둔다. 팀의 득점 방식 설명에 쓴다."""
+    """팀 합산 타석 결과로 9이닝 기대 득점을 계산해 리그, 시즌 평균 대비로 둔다(팀 유형의 득점 방식 설명용)."""
     eng = sim.Engine(level="pro")
     hs = pd.read_csv(FEAT / "hitter_season.csv", dtype={"player_id": str}, low_memory=False)
     out = []
@@ -81,6 +76,7 @@ def sim_team_runs(prof):
 
 
 def school_profile(survey_probs, hk, pk):
+    """야구부 타자, 투수의 유형 확률 평균으로 팀 프로필을 만든다."""
     s = pd.read_csv(survey_probs)
     h = s[s["group"] == "hitter"][[f"prob_{k}" for k in range(hk)]].mean().to_numpy()
     p = s[s["group"] == "pitcher"][[f"prob_{k}" for k in range(pk)]].mean().to_numpy()
@@ -88,6 +84,7 @@ def school_profile(survey_probs, hk, pk):
 
 
 def run(cfg, survey_probs):
+    """팀 유형을 선택 규칙으로 나누고, 야구부의 팀 유형, 가까운 프로 팀, 부족한 유형을 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     prof, hk, pk = team_profiles()
     prof = sim_team_runs(prof)
@@ -125,7 +122,7 @@ def run(cfg, survey_probs):
     style = ["K_rate_rel", "BB_rate_rel", "1B_rate_rel", "XBH_rate_rel", "HR_rate_rel", "SB_att_per_on1_rel", "SH_rate_rel", "sim_R_rel"]
     summary["neighbors_style_mean"] = nn[style].mean().round(3).to_dict()
     summary["neighbors_KBO_R_per_9"] = None if nn["KBO_R_per_9"].isna().all() else float(nn["KBO_R_per_9"].mean())
-    # 득점이 많은 프로 팀(리그·시즌 안 상위 25%)의 유형 구성과 비교해 우리 팀에 적은 유형을 찾는다.
+    # 득점이 많은 프로 팀(리그, 시즌 안 상위 25%)의 유형 구성과 비교해 우리 팀에 적은 유형을 찾는다.
     top = prof[prof.groupby(["league", "season"])["sim_R_rel"].rank(pct=True) >= 0.75]
     gap = pd.DataFrame({"axis": axes, "school": school, "pro_mean": X.mean(0), "pro_sd": X.std(0), "top_scoring_mean": top[axes].mean().to_numpy(),
                         "neighbors_mean": nn[axes].mean().to_numpy()})
@@ -148,6 +145,7 @@ def run(cfg, survey_probs):
 
 
 def main():
+    """명령행 설정으로 run을 실행한다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")

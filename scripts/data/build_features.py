@@ -1,13 +1,9 @@
-"""선수-시즌 피처 표를 만든다. 파크팩터와 리그·시즌 대비 보정을 모든 피처에 적용한다.
-
-층은 두 가지다.
-  season  시즌 합계 기록에서 계산 (KBO 2010~2026, MLB 2015~2025)
-  pitch   플레이·투구 기록에서 계산 (KBO 2023~2026, MLB 2015~2025)
+"""프로 선수-시즌 피처 표를 만들고 모든 피처에 파크팩터와 리그, 시즌 대비 보정을 적용한다.
 
 출력 (data/processed/features/)
-  park_factors.csv   리그·시즌·구장·사건별 파크팩터 (단일 시즌 원값, 3년 묶음 원값, 축소값)
-  team_factors.csv   팀-시즌별 기대 파크 효과 (경기 수 가중)
-  hitter_season.csv  타자-시즌 피처 (원 비율, 보정 비율, 리그·시즌 지수, 백분위)
+  park_factors.csv   리그, 시즌, 구장, 사건별 파크팩터
+  team_factors.csv   팀-시즌별 기대 파크 효과
+  hitter_season.csv  타자-시즌 피처 (시즌 합계 층과 플레이, 투구 층)
   pitcher_season.csv 투수-시즌 피처
 
 사용법 (저장소 루트에서)
@@ -27,14 +23,13 @@ KBO_PBP_SEASONS = range(2023, 2027)
 MLB_SEASONS = range(2015, 2026)
 MIN_PA, MIN_TBF = 200, 150
 
-# 투구 문자 분류. Retrosheet 문자를 기준으로 하며 KBO 가공 표도 같은 문자를 쓴다.
-# 파울팁(T)은 배트에 맞은 공이므로 파울로 센다. 번트 시도(L, M, O)는 스윙에서 뺀다.
+# Retrosheet 투구 문자를 볼, 루킹, 헛스윙, 파울, 인플레이, 번트로 나누며, 파울팁은 배트에 맞은 공이라 파울로 센다.
 BALL, CALLED, WHIFF, FOUL, INPLAY, BUNT = set("BIPVH"), set("CKA"), set("SQ"), set("FRT"), set("XY"), set("LMO")
 PITCH = BALL | CALLED | WHIFF | FOUL | INPLAY | BUNT
 
 
 def parse_pitches(seq):
-    """투구 문자열 하나를 타석 단위 집계로 바꾼다. 볼카운트를 따라가며 3볼·2스트라이크 도달을 센다."""
+    """투구 문자열 하나를 볼카운트를 따라가며 타석 단위 집계(스윙, 헛스윙, 3볼 도달 등)로 바꾼다."""
     n = sw = wh = fo = ca = bu = 0
     first_swing = first_strike = 0
     balls = strikes = 0
@@ -71,6 +66,7 @@ PITCH_COLS = ["n_pitch", "n_swing", "n_whiff", "n_foul", "n_called", "n_bunt_pit
 
 
 def add_pitch_counts(pa):
+    """같은 투구 문자열은 한 번만 해석해 타석 표에 투구 집계 열을 붙인다(문자열 종류가 타석 수보다 훨씬 적어 빠르다)."""
     pa = pa.assign(pitches=pa["pitches"].fillna("").astype(str))
     uniq = pd.Series(pa["pitches"].unique())
     table = pd.DataFrame(uniq.map(parse_pitches).tolist(), columns=PITCH_COLS)
@@ -79,11 +75,12 @@ def add_pitch_counts(pa):
 
 
 def state(b1, b2, b3):
+    """세 베이스의 주자 유무를 '1_3' 꼴 문자열로 바꾼다."""
     return np.where(pd.notna(b1), "1", "_") + np.where(pd.notna(b2), "2", "_") + np.where(pd.notna(b3), "3", "_")
 
 
-# 타석 단위 표. 두 리그를 같은 열 이름으로 맞춘다.
 def load_kbo_pa():
+    """KBO 플레이 기록을 MLB와 같은 열 이름의 타석 단위 표로 만든다."""
     games = pd.read_csv(D / "processed/kbo/kbo_gamelogs_2010_2026.csv")
     games = games[games["status"] == "정상경기"]
     park = games.set_index("g_id")["park"]
@@ -112,6 +109,7 @@ def load_kbo_pa():
 
 
 def load_mlb_pa():
+    """Retrosheet 플레이 기록을 타석 단위 표로 만들고 선수 번호를 Lahman 번호로 바꾼다."""
     # People 표에는 같은 retroID가 두 번 나오는 행이 몇 개 있어 첫 행만 쓴다.
     people = pd.read_csv(D / "raw/pro/mlb/lahman/People.csv", usecols=["playerID", "retroID"]).dropna().drop_duplicates("retroID")
     r2l = people.set_index("retroID")["playerID"]
@@ -139,13 +137,13 @@ def load_mlb_pa():
     return out
 
 
-# 파크팩터. 구장 P의 비율 = (P에서 열린 경기의 사건률) / (P를 홈으로 쓰는 팀들의 다른 구장 경기 사건률).
-# 3년(앞뒤 한 시즌)을 묶어 센 뒤, 로그 비율을 경험적 베이즈로 1 쪽으로 축소하고, 리그·시즌 평균이 1이 되게 맞춘다.
+# 파크팩터는 구장에서 열린 경기의 사건률을 같은 팀들의 다른 구장 경기 사건률로 나눈 값이며, 3년을 묶어 세고 경험적 베이즈로 축소한다.
 PA_EVENTS = ["single", "double", "triple", "hr", "so", "ubb", "hbp", "runs"]
 GAME_EVENTS = ["R", "H", "BB"]
 
 
 def park_counts_pa(pa):
+    """타석 표를 경기 단위로 합쳐 구장, 홈팀, 원정팀과 사건 수를 붙인다."""
     pa = pa.assign(n=1)
     games = pa.groupby(["league", "season", "gid"]).agg(park=("park", "first")).reset_index()
     home_team = pa[pa["is_home_bat"] == 1].groupby("gid")["bat_team"].first()
@@ -156,6 +154,7 @@ def park_counts_pa(pa):
 
 
 def park_counts_games(games):
+    """KBO 경기 기록(득점, 안타, 볼넷만 있음)을 같은 경기 단위 꼴로 바꾼다."""
     g = games.copy()
     for ev in GAME_EVENTS:
         g[ev] = g[f"away_{ev}"] + g[f"home_{ev}"]
@@ -164,7 +163,7 @@ def park_counts_games(games):
 
 
 def park_factors(g, events, window):
-    """g: 경기 단위 표(league, season, gid, park, home, away, n, 사건 수). window=0이면 단일 시즌, 1이면 앞뒤 한 시즌씩 묶는다."""
+    """구장, 시즌, 사건마다 홈 경기 사건률과 원정 비교 사건률의 비를 구한다(window=1이면 앞뒤 한 시즌을 묶는다)."""
     rows = []
     hosts = g.groupby(["league", "season", "park"])["home"].agg(lambda s: set(s)).reset_index()
     for _, h in hosts.iterrows():
@@ -187,11 +186,9 @@ MIN_PARK_GAMES = 20
 
 
 def shrink(pf):
-    """로그 비율의 표집 분산(포아송 근사)과 구장 간 실제 분산을 나눠 축소 계수를 정한다(적률 추정).
+    """로그 비율을 표집 분산과 구장 간 분산의 비로 1 쪽으로 축소한다(적률 추정).
 
-    구장 간 분산은 한 시즌에 20경기 이상 열린 구장만으로 추정하고, 관측 분산과 표집 분산을 같은 가중치(홈 표본)로 평균한다.
-    2026-11-25 이전 판은 표집 분산을 가중치 없이 평균해, 한두 경기만 열린 특별 경기 구장의 큰 표집 분산 때문에
-    MLB 홈런·단타·2루타·볼넷 등의 구장 간 분산이 0으로 추정되고 파크팩터가 모두 1이 되었다.
+    두 분산을 같은 홈 표본 가중치로 평균하는 이유는, 가중치 없이 평균하면 한두 경기만 열린 특별 구장 때문에 구장 간 분산이 0이 되기 때문이다(11/25 수정).
     """
     pf = pf.copy()
     pf["log_r"] = np.log(pf["ratio"].clip(lower=1e-3))
@@ -206,14 +203,14 @@ def shrink(pf):
         g["pf"] = np.exp(g["B"] * g["log_r"])
         out.append(g)
     pf = pd.concat(out)
-    # 리그·시즌·사건마다 홈 표본 가중 평균이 1이 되게 맞춘다.
+    # 리그, 시즌, 사건마다 홈 표본 가중 평균이 1이 되게 맞춘다.
     pf["pf"] /= pf.groupby(["league", "season", "event"]).apply(lambda g: np.average(g["pf"], weights=g["n_home"]), include_groups=False).reindex(
         pd.MultiIndex.from_frame(pf[["league", "season", "event"]])).to_numpy()
     return pf
 
 
 def team_factors(g, pf):
-    """팀-시즌의 기대 파크 효과: 그 팀이 경기를 치른 구장들의 파크팩터를 경기 수로 가중 평균한다(홈·원정 모두)."""
+    """팀-시즌의 기대 파크 효과: 그 팀이 경기를 치른 구장들의 파크팩터를 경기 수로 가중 평균한다(홈, 원정 모두)."""
     long = pd.concat([g[["league", "season", "park", "home"]].rename(columns={"home": "team"}),
                       g[["league", "season", "park", "away"]].rename(columns={"away": "team"})])
     share = long.groupby(["league", "season", "team", "park"]).size().rename("games").reset_index()
@@ -221,8 +218,8 @@ def team_factors(g, pf):
     return m.groupby(["league", "season", "team", "event"]).apply(lambda x: np.average(x["pf"], weights=x["games"]), include_groups=False).rename("tf").reset_index()
 
 
-# 시즌 합계 층
 def kbo_name_to_code():
+    """KBO 기록실의 팀 이름을 경기 기록의 팀 코드로 바꾸는 표를 만든다."""
     g = pd.read_csv(D / "processed/kbo/kbo_gamelogs_2010_2026.csv")
     m = pd.concat([g[["season", "home_name", "home_team"]].set_axis(["season", "name", "code"], axis=1),
                    g[["season", "away_name", "away_team"]].set_axis(["season", "name", "code"], axis=1)]).drop_duplicates()
@@ -230,6 +227,7 @@ def kbo_name_to_code():
 
 
 def kbo_hitters():
+    """KBO 기록실 타자 시즌 기록을 공통 열 이름의 표로 바꾼다."""
     h = pd.read_csv(D / "processed/kbo/kbo_hitter_season_2010_2026.csv", dtype={"player_id": str})
     code = kbo_name_to_code()
     h["team_code"] = [code.get((s, t), t) for s, t in zip(h["season"], h["team"])]
@@ -244,6 +242,7 @@ def kbo_hitters():
 
 
 def mlb_hitters():
+    """Lahman 타자 시즌 기록을 공통 열 이름의 표로 바꾼다."""
     b = pd.read_csv(D / "raw/pro/mlb/lahman/Batting.csv")
     b = b[b["yearID"].isin(MLB_SEASONS)]
     teams = pd.read_csv(D / "raw/pro/mlb/lahman/Teams.csv", usecols=["yearID", "teamID", "teamIDretro"])
@@ -261,6 +260,7 @@ def mlb_hitters():
 
 
 def kbo_pitchers():
+    """KBO 기록실 투수 기록에 수비 기록의 선발 등판 수를 붙여 공통 열 이름의 표로 바꾼다."""
     p = pd.read_csv(D / "processed/kbo/kbo_pitcher_season_2010_2026.csv", dtype={"player_id": str})
     d = pd.read_csv(D / "processed/kbo/kbo_defense_season_2010_2026.csv", dtype={"player_id": str})
     d = d[d["POS"] == "투수"].groupby(["player_id", "season", "team"], as_index=False)["GS"].sum()
@@ -276,13 +276,14 @@ def kbo_pitchers():
 
 
 def mlb_pitchers(mlb_pa):
+    """Lahman 투수 기록에 Retrosheet에서 센 피2루타, 피3루타를 붙여 공통 열 이름의 표로 바꾼다."""
     p = pd.read_csv(D / "raw/pro/mlb/lahman/Pitching.csv")
     p = p[p["yearID"].isin(MLB_SEASONS)]
     teams = pd.read_csv(D / "raw/pro/mlb/lahman/Teams.csv", usecols=["yearID", "teamID", "teamIDretro"])
     p = p.merge(teams, on=["yearID", "teamID"], how="left")
     people = pd.read_csv(D / "raw/pro/mlb/lahman/People.csv", usecols=["playerID", "nameFirst", "nameLast"])
     p = p.merge(people, on="playerID", how="left")
-    # Lahman 투수 표에는 피2루타·피3루타가 없어 Retrosheet 타석 기록에서 팀별로 센다.
+    # Lahman 투수 표에는 피2루타, 피3루타가 없어 Retrosheet 타석 기록에서 팀별로 센다.
     xb = mlb_pa.groupby(["season", "pitcher", "pit_team"])[["double", "triple"]].sum().reset_index()
     xb.columns = ["yearID", "playerID", "teamIDretro", "double", "triple"]
     p = p.merge(xb, on=["yearID", "playerID", "teamIDretro"], how="left")
@@ -296,8 +297,7 @@ def mlb_pitchers(mlb_pa):
     return t
 
 
-# 파크 보정. KBO 2010~2022는 경기 단위 파크팩터(R, H, BB)만 있으므로 안타 종류 모두에 H를, 볼넷에 BB를 쓰고
-# 삼진·사구는 보정하지 않는다. 플레이 기록이 있는 시즌은 타석 단위 사건별 파크팩터를 쓴다.
+# 사건마다 쓸 파크팩터이며, 플레이 기록이 없는 KBO 2010~2022는 경기 기록의 안타와 볼넷 파크팩터로 대신한다.
 ADJ_PA = {"single": "single", "double": "double", "triple": "triple", "hr": "hr", "so": "so", "ubb": "ubb", "hbp": "hbp"}
 ADJ_GAME = {"single": "H", "double": "H", "triple": "H", "hr": "H", "ubb": "BB"}
 
@@ -318,7 +318,7 @@ def player_factor(t, tf_pa, tf_game, size):
 
 
 def collapse(t, size, count_cols):
-    """팀별 행을 선수-시즌 한 줄로 합친다. 파크 효과는 크기 가중 평균, 카운트는 합."""
+    """시즌 중 팀을 옮긴 선수의 팀별 행을 선수-시즌 한 줄로 합친다(파크 효과는 타석 가중 평균)."""
     pf_cols = [c for c in t if c.startswith("pf_")]
     w = t[size].clip(lower=1)
     tmp = t.assign(**{c: t[c] * w for c in pf_cols}, _w=w)
@@ -331,18 +331,21 @@ def collapse(t, size, count_cols):
 
 
 def shrink_rate(success, trials, prior_rate, n0=10):
+    """작은 표본의 성공률을 리그 평균 n0회분으로 축소한다."""
     return (success + n0 * prior_rate) / (trials + n0)
 
 
 def hitter_table(pa_all, tf_pa, tf_game):
+    """타자-시즌 표를 만든다: 시즌 합계 층의 보정 비율과 플레이, 투구 층의 비율을 한 행에 붙인다."""
     t = pd.concat([kbo_hitters(), mlb_hitters()], ignore_index=True)
     counts = ["PA", "AB", "H", "single", "double", "triple", "hr", "ubb", "ibb", "hbp", "so", "sh", "sf", "gdp", "sb", "cs", "oob", "pko"]
     t = player_factor(t, tf_pa, tf_game, "PA")
     h = collapse(t, "PA", counts)
-    # KBO 2019는 볼넷·삼진 등이 원본에 없어 비워 둔다.
+    # KBO 2019는 볼넷, 삼진 등이 원본에 없어 비워 둔다.
     miss = (h["league"] == "KBO") & (h["season"] == 2019)
     h.loc[miss, ["ubb", "ibb", "hbp", "so", "gdp"]] = np.nan
 
+    # 사건 수를 파크 효과로 나눈 뒤 타석당 비율, BABIP, 도루 시도와 성공률을 계산한다.
     for ev in ADJ_PA:
         h[f"{ev}_adj"] = h[ev] / h[f"pf_{ev}"]
     f = pd.DataFrame(index=h.index)
@@ -361,7 +364,7 @@ def hitter_table(pa_all, tf_pa, tf_game):
     # 카운트 열은 같은 이름의 비율 열과 겹치지 않게 n_ 접두사를 붙여 남긴다.
     h = pd.concat([h.rename(columns={c: f"n_{c}" for c in f.columns if c in h.columns}), f], axis=1)
 
-    # 플레이·투구 층
+    # 플레이, 투구 층은 타석 표를 타자-시즌으로 합쳐 스윙, 헛스윙, 볼카운트 관련 비율을 계산한다.
     pa = pa_all
     g = pa.groupby(["league", "season", "batter"])
     s = g[["n_pitch", "n_swing", "n_whiff", "n_foul", "n_called", "n_bunt_pitch", "first_swing", "first_strike", "reach3b",
@@ -390,7 +393,7 @@ def hitter_table(pa_all, tf_pa, tf_game):
         for c in ["ground", "fly", "line"]:
             pt[f"{c}_bip"] = s[c] / bip.replace(0, np.nan)
 
-    # 추가 진루: 주자 기준. 단타 때 1루 주자(1루만 주자)가 3루 이상, 단타 때 2루 주자(2루만 주자)가 득점, 2루타 때 1루 주자가 득점.
+    # 추가 진루는 주자 기준으로 단타 때 1루에서 3루 이상, 단타 때 2루에서 득점, 2루타 때 1루에서 득점한 비율이다.
     o1 = pa[(pa["single"] == 1) & (pa["state_pre"] == "1__")]
     o2 = pa[(pa["single"] == 1) & (pa["state_pre"] == "_2_")]
     o3 = pa[(pa["double"] == 1) & (pa["state_pre"] == "1__")]
@@ -412,11 +415,13 @@ def hitter_table(pa_all, tf_pa, tf_game):
 
 
 def pitcher_table(pa_all, tf_pa, tf_game):
+    """투수-시즌 표를 만든다: 시즌 합계 층의 보정 비율과 플레이, 투구 층의 비율을 한 행에 붙인다."""
     mlb_pa = pa_all[pa_all["league"] == "MLB"]
     t = pd.concat([kbo_pitchers(), mlb_pitchers(mlb_pa)], ignore_index=True)
     counts = ["TBF", "G", "GS", "IPouts", "H", "single", "double", "triple", "hr", "ubb", "ibb", "hbp", "so", "sh", "sf", "wp", "bk"]
     t = player_factor(t, tf_pa, tf_game, "TBF")
     p = collapse(t, "TBF", counts)
+    # 사건 수를 파크 효과로 나눈 뒤 상대 타자당 비율, BABIP, 등판당 이닝, 선발 비율을 계산한다.
     for ev in ADJ_PA:
         p[f"{ev}_adj"] = p[ev] / p[f"pf_{ev}"]
     f = pd.DataFrame(index=p.index)
@@ -431,6 +436,7 @@ def pitcher_table(pa_all, tf_pa, tf_game):
     f["gs_share"] = p["GS"] / p["G"]
     p = pd.concat([p.rename(columns={c: f"n_{c}" for c in f.columns if c in p.columns}), f], axis=1)
 
+    # 플레이, 투구 층은 타석 표를 투수-시즌으로 합쳐 계산한다.
     pa = pa_all
     g = pa.groupby(["league", "season", "pitcher"])
     s = g[["n_pitch", "n_swing", "n_whiff", "n_foul", "n_called", "n_bunt_pitch", "first_strike", "reach3b", "reach2s",
@@ -460,8 +466,8 @@ def pitcher_table(pa_all, tf_pa, tf_game):
     return p.merge(pt, on=["league", "season", "player_id"], how="left")
 
 
-# 리그·시즌 대비: 리그·시즌 전체(규정 미달 선수 포함)의 가중 평균으로 나눈 지수(100 = 평균)와, 규정 이상 선수 안의 백분위.
 def season_relative(df, feats, size, min_size):
+    """리그, 시즌 평균으로 나눈 지수(100 = 평균)와 규정 이상 선수 안의 백분위를 붙인다."""
     df = df.copy()
     for c in feats:
         w = df[size].where(df[c].notna(), 0)
@@ -484,6 +490,7 @@ P_PITCH = ["pitches_pa", "swing", "whiff", "foul_swing", "called_take", "first_s
 
 
 def main():
+    """타석 표, 파크팩터, 팀 파크 효과, 타자, 투수 피처 표를 차례로 만들어 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     # 개발 중 반복 실행을 빠르게 하려고, BUILD_CACHE 환경 변수에 경로를 주면 타석 표를 저장해 두고 다시 쓴다.
     cache = os.environ.get("BUILD_CACHE")
@@ -504,6 +511,7 @@ def main():
     games.loc[(games["park"] == "대구") & (games["season"] < 2016), "park"] = "대구(시민)"
     pa_all.loc[(pa_all["league"] == "KBO") & (pa_all["park"] == "대구") & (pa_all["season"] < 2016), "park"] = "대구(시민)"
 
+    # 단일 시즌과 3년 묶음, 타석 단위와 경기 단위 파크팩터를 모두 만든 뒤 축소한다.
     gl = park_counts_games(games)
     pc = park_counts_pa(pa_all)
     pf_frames = []
@@ -514,6 +522,7 @@ def main():
     pf_all = pd.concat([shrink(g) for _, g in pf_all.groupby(["level", "window"])], ignore_index=True)
     pf_all.to_csv(OUT / "park_factors.csv", index=False, encoding="utf-8-sig")
 
+    # 선수 보정에는 3년 묶음 축소값을 팀이 경기한 구장 비율로 가중해 쓴다.
     use = pf_all[pf_all["window"] == "three_year"]
     tf_pa = team_factors(pc, use[use["level"] == "pa"])
     tf_game = team_factors(gl, use[use["level"] == "game"])
@@ -525,7 +534,7 @@ def main():
     pit.to_csv(OUT / "pitcher_season.csv", index=False, encoding="utf-8-sig")
     print("타자", hit.shape, "| 규정", int(hit["qualified"].sum()), "| 투수", pit.shape, "| 규정", int(pit["qualified"].sum()))
 
-    # 검증용 타석 표: 선수-시즌 합계 대조와 홈·원정 분할에 쓴다.
+    # 검증용 타석 표: 선수-시즌 합계 대조와 홈, 원정 분할에 쓴다.
     pa_all.groupby(["league", "season", "batter"])[["single", "double", "triple", "hr", "ubb", "ibb", "hbp", "so"]].sum().assign(
         PA=pa_all.groupby(["league", "season", "batter"]).size()).to_csv(OUT / "_check_batter_pbp_totals.csv", encoding="utf-8-sig")
     pa_all.groupby(["league", "season", "batter", "is_home_bat"])[["hr", "single", "double", "so", "ubb"]].sum().assign(

@@ -1,4 +1,4 @@
-"""시뮬레이터 검증, 팀 유형 지도(갈래 1), 시나리오(갈래 2)와 순위 유지율 그림. 저장소 루트에서 실행한다.
+"""시뮬레이터 검증, 팀 유형 지도(갈래 1), 시나리오와 순위 유지율(갈래 2) 그림을 그린다.
 
   python scripts/sim/sim_figures.py
 """
@@ -22,6 +22,7 @@ plt.rcParams.update({"figure.dpi": 120, "axes.spines.top": False, "axes.spines.r
 
 
 def validation():
+    """KBO 리그 득점 재현과 팀-시즌 세 방식의 득점 상관을 그린다."""
     lg = pd.read_csv(SIM / "validate_league.csv")
     tm = pd.read_csv(SIM / "validate_teams.csv")
     fig, ax = plt.subplots(1, 4, figsize=(15, 3.6))
@@ -48,6 +49,7 @@ def validation():
 
 
 def team_map():
+    """팀 유형 지도 위의 야구부 위치와 유형 구성 비교를 그린다."""
     prof = pd.read_csv(TM / "team_profiles.csv")
     s = json.loads((TM / "summary.json").read_text(encoding="utf-8"))
     gap = pd.read_csv(TM / "school_composition_gap.csv")
@@ -79,6 +81,7 @@ def team_map():
 
 
 def scenarios():
+    """선수 가치, 작전 비교, 투수 실점, 훈련 효과 열지도, 순위 유지율을 그린다."""
     s = json.loads((SC / "summary.json").read_text(encoding="utf-8"))
     hit = pd.read_csv(SC / "hitters.csv")
     tr = pd.read_csv(SC / "training_hitters.csv")
@@ -87,6 +90,7 @@ def scenarios():
     ret = s["retention"]
     (SC / "figures").mkdir(parents=True, exist_ok=True)
 
+    # 첫 그림은 선수 가치, 작전 비교, 투수 실점을 나란히 둔다.
     fig, ax = plt.subplots(1, 3, figsize=(15, 4))
     h = hit.sort_values("value_runs_per9", ascending=False)
     starters = set(s["lineup"])
@@ -109,6 +113,7 @@ def scenarios():
     fig.savefig(SC / "figures/lineup_strategy_pitchers.png", bbox_inches="tight")
     plt.close(fig)
 
+    # 둘째 그림은 훈련 효과 열지도와 결론별 순위 유지율이다.
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.2), gridspec_kw={"width_ratios": [1.2, 1]})
     m = tr.pivot(index="code", columns="item", values="delta_runs").reindex(index=s["lineup"], columns=list(ITEM_EN)[:5])
     im = ax[0].imshow(m.to_numpy(), cmap="viridis", aspect="auto")
@@ -139,6 +144,7 @@ def scenarios():
 
 
 def main():
+    """세 묶음의 그림을 저장한다."""
     validation()
     team_map()
     if (SC / "summary.json").exists():

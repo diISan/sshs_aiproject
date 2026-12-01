@@ -1,27 +1,30 @@
-// 발표 데모. 설문 점수 → 모델 B 유형 확률 → 같은 유형의 닮은 목표 시즌 → 발전 방향.
-// 데이터는 data/model_b.js(window.MODEL_B)와 data/demo_data.js(window.DEMO_DATA)에서 읽는다. 형식은 docs/demo.md.
+// 발표 데모 화면으로, 설문 점수를 모델 B 유형 확률, 같은 유형의 닮은 목표 시즌, 발전 방향으로 바꿔 보여 준다.
+// 서버 없이 열리도록 데이터는 data/ 폴더의 window 변수 파일(MODEL_B, DEMO_DATA)에서 읽는다.
 (function () {
   "use strict";
 
+  // 데이터, 평가자 이름, 모델 표시 이름, '키울' 표시 기준(백분위 차 0.15)을 둔다.
   const MB = window.MODEL_B;
   const D = window.DEMO_DATA;
   const RATERS = [["self", "자기평가"], ["peer1", "동료 1"], ["peer2", "동료 2"]];
   const MODEL_LABEL = { logit: "로지스틱 회귀", centroid: "유형 중심 거리", mlp_hard: "MLP", mlp_soft: "MLP", mlp_clean: "MLP" };
-  // 발전 방향에서 '좋은 쪽'으로 읽을 때의 이름. 3볼 카운트 문항은 낮을수록 좋다
+  // 3볼 카운트 문항은 낮을수록 좋아서 발전 방향에서는 뒤집어 '3볼 줄이기'로 부른다.
   const GOOD_LABEL = { s_count: "3볼 줄이기" };
   const GROW_MIN = 0.15;
 
+  // 자주 쓰는 작은 도구 함수(요소 찾기, HTML 이스케이프, 백분율, 깊은 복사)다.
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pct = (v) => Math.round(v * 100);
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  // 한국어 조사. 마지막 글자에 받침이 있으면 앞의 것을 쓴다. 한글이 아니면(영문 이름 등) 받침 없는 쪽으로 본다
+  // 마지막 글자의 받침 여부로 한국어 조사를 고르며, 한글이 아니면 받침 없는 쪽으로 본다.
   function josa(word, withFinal, withoutFinal) {
     const c = String(word).trim().slice(-1).charCodeAt(0);
     const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
     return word + (has ? withFinal : withoutFinal);
   }
 
+  // 처음 응답을 보관해 두고, 화면 상태(타자/투수, 부원, 평가자, 리그, 목표 후보)를 한곳에 둔다.
   const original = {};
   D.roster.forEach((m) => { original[m.code] = clone(m.raters); });
 
@@ -35,19 +38,21 @@
     answers: clone(original),
   };
 
+  // 그룹의 첫 부원과 부원 정보를 찾는다.
   function firstCode(group) {
     const m = D.roster.find((r) => r.group === group);
     return m ? m.code : null;
   }
   function member(code) { return D.roster.find((r) => r.code === code); }
 
-  // 모델 B: 응답에 있는 문항으로 쓸 수 있는 가장 넓은 문항 묶음을 고른다(model_b.py predict와 같다)
+  // 응답에 있는 문항으로 쓸 수 있는 가장 넓은 문항 묶음을 고른다(model_b.py predict와 같은 규칙).
   function pickSet(group, items) {
     const sets = Object.values(MB.sets).filter((s) => s.group === group && s.items.every((i) => items.includes(i)));
     sets.sort((a, b) => b.items.length - a.items.length);
     return sets[0];
   }
 
+  // 문항 묶음의 계산 방식(선형, 중심 거리, MLP)대로 로짓을 낸다.
   function logits(set, x) {
     if (set.kind === "linear") {
       return set.W.map((w, k) => w.reduce((acc, wi, i) => acc + wi * x[i], set.b[k]));
@@ -66,6 +71,7 @@
     throw new Error("알 수 없는 모델 형식: " + set.kind);
   }
 
+  // 최댓값을 빼고 계산하는 소프트맥스다.
   function softmax(z) {
     const m = Math.max(...z);
     const e = z.map((v) => Math.exp(v - m));
@@ -73,6 +79,7 @@
     return e.map((v) => v / s);
   }
 
+  // 자기평가와 동료 2명의 점수를 문항마다 평균한다.
   function meanScores(code) {
     const raters = state.answers[code];
     const items = Object.keys(raters.self);
@@ -84,6 +91,7 @@
     return mean;
   }
 
+  // 평균 점수를 온도로 나눈 로짓의 소프트맥스로 유형 확률과 가장 높은 유형을 낸다.
   function predict(code) {
     const m = member(code);
     const mean = meanScores(code);
@@ -95,9 +103,10 @@
     return { set, mean, prob, top };
   }
 
-  // 설문 점수를 백분위로 읽는다. 1점 = 하위 20%의 가운데(0.1), 3점 = 0.5, 5점 = 0.9
+  // 설문 점수를 5등분 구간의 가운데 백분위로 읽는다(1점 0.1, 3점 0.5, 5점 0.9).
   const toPct = (score) => (score - 0.5) / 5;
 
+  // 같은 유형 후보 중 문항 거리가 가까운 시즌을 선수당 하나씩 골라 상위 몇 개를 돌려준다.
   function candidates(group, type, mean) {
     const pool = D.pool[group];
     const me = pool.items.map((i) => toPct(mean[i]));
@@ -113,6 +122,7 @@
     return [...best.values()].sort((a, b) => a.d - b.d).slice(0, D.config.top_n);
   }
 
+  // 문항마다 나와 목표의 백분위와 차이를 계산한다(낮을수록 좋은 문항은 뒤집는다).
   function growthRows(group, mean, target) {
     const items = D.pool[group].items;
     return items.map((item, i) => {
@@ -124,9 +134,11 @@
     });
   }
 
+  // 유형 색과 이름을 꺼낸다.
   const typeColor = (k) => `var(--t${k})`;
   const typeName = (group, k) => D.types[group][k].name;
 
+  // 예시 부원 목록을 그리며, 점 색은 지금 응답으로 판정한 유형이다.
   function renderRoster() {
     const box = $("#roster");
     const list = D.roster.filter((m) => m.group === state.group);
@@ -138,6 +150,7 @@
     }).join("");
   }
 
+  // 선택한 평가자의 문항별 1~5점 버튼과 세 명의 점수, 평균을 그린다.
   function renderSurvey(pred) {
     const code = state.code[state.group];
     const m = member(code);
@@ -168,6 +181,7 @@
     renderAnchor();
   }
 
+  // 고른 문항의 점수별 행동 기준을 보여 준다.
   function renderAnchor() {
     const item = state.focusItem;
     const el = $("#anchor");
@@ -179,6 +193,7 @@
     el.innerHTML = `<b>${esc(D.items[item].label)}</b> · 1점 ${esc(a["1"])} / 3점 ${esc(a["3"])} / 5점 ${esc(a["5"])}`;
   }
 
+  // 유형 문장과 유형별 확률 막대를 그리며, 가장 높은 확률이 50% 미만이면 두 유형 사이라고 적는다.
   function renderType(pred) {
     const g = state.group;
     const code = state.code[g];
@@ -207,6 +222,7 @@
     });
   }
 
+  // 목표 시즌의 기록 요약을 타자와 투수에 맞게 만든다.
   function statList(group, st) {
     const f3 = (v) => v.toFixed(3).replace(/^0/, "");
     const p1 = (v) => (v * 100).toFixed(1) + "%";
@@ -218,8 +234,10 @@
     return `<dl class="stats">${items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   }
 
+  // 백분위를 '상위 몇 %'로 바꾼다.
   function topShare(p) { return Math.max(1, Math.round((1 - p) * 100)); }
 
+  // 닮은 목표 시즌 카드와 다른 후보 버튼을 그린다.
   function renderTarget(pred, cands) {
     const g = state.group;
     const box = $("#target-main");
@@ -243,6 +261,7 @@
     return c;
   }
 
+  // 목표 시즌과 비교한 발전 방향 문장과 문항별 막대를 그린다.
   function renderGrowth(pred, target) {
     const g = state.group;
     const box = $("#bars");
@@ -260,7 +279,7 @@
     const strong = ability.filter((r) => r.gap <= 0);
     const growSet = new Set(grow.map((r) => r.item));
 
-    // 목록의 마지막 낱말에 조사를 붙인다
+    // 목록의 마지막 낱말에 조사를 붙여 문장으로 잇는다.
     const joinWith = (list, bold, a, b) => {
       const parts = list.map((r) => r.label);
       const last = josa(parts.pop(), a, b);
@@ -277,7 +296,7 @@
     if (strong.length) text += ` ${joinWith(strong, false, "은", "는")} 이미 목표만큼 한다.`;
     sum.innerHTML = text;
 
-    // 문항 순서는 설문 표와 같게 두고, 같은 줄을 다시 쓰면서 점과 막대가 새 위치로 움직이게 한다
+    // 문항 순서는 설문 표와 같게 두고, 같은 줄을 다시 쓰면서 점과 막대가 새 위치로 움직이게 한다.
     const ordered = [...ability, ...rows.filter((r) => r.style)];
     const key = g + ":" + ordered.map((r) => r.item).join(",");
     if (box.dataset.key !== key) {
@@ -309,6 +328,7 @@
       : "숫자는 리그 백분위(나 → 목표). 설문 1점 = 하위 20%, 3점 = 중간, 5점 = 상위 20%. '3볼 줄이기'는 3볼 카운트에 덜 몰릴수록 오른쪽이다.";
   }
 
+  // 하단에 판정 모델, 정확도, 전제를 적는다.
   function renderFoot(pred) {
     const s = pred.set;
     $("#model-name").textContent = `판정 모델 ${MODEL_LABEL[s.model_name] || s.model_name} · ${state.group === "hitter" ? "타자" : "투수"} 문항 ${s.items.length}개`;
@@ -318,6 +338,7 @@
       `목표 시즌 후보: KBO 2023~2026·MLB 2015~2025, 같은 유형 안 성적 상위 20%.`;
   }
 
+  // 화면 전체를 현재 상태로 다시 그린다.
   function render() {
     const code = state.code[state.group];
     const pred = predict(code);
@@ -330,7 +351,7 @@
     renderFoot(pred);
   }
 
-  // 조작
+  // 화면 조작(타자/투수 전환, 리그, 부원, 평가자 탭, 점수 수정, 되돌리기, 다른 후보)에 따라 상태를 바꾸고 다시 그린다.
   $("#group-switch").addEventListener("change", (e) => {
     state.group = e.target.value;
     state.target = 0;

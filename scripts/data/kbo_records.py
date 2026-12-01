@@ -1,18 +1,6 @@
-"""KBO 공식 기록실(koreabaseball.com/Record)에서 선수 시즌 기록을 모아 표로 만든다.
+"""KBO 공식 기록실(koreabaseball.com/Record)의 타자, 주루, 투수, 수비 시즌 기록을 폼 요청으로 모아 표로 만든다.
 
-수집 방법은 웹 페이지 폼 요청이다. 기록실은 ASP.NET 페이지라 시즌·페이지를 바꿀 때
-__VIEWSTATE를 담은 POST 요청을 보내야 하며, 정규시즌(시리즈 0) 전체 선수를 출장 경기 수 순으로 받는다.
-
-받는 페이지
-  타자  HitterBasic/Basic1, Basic2   타석·안타·장타·볼넷·삼진 등
-  주루  Runner/Basic                 도루 시도·성공·실패
-  투수  PitcherBasic/Basic1, Basic2  이닝·볼넷·삼진·피홈런·상대 타자 수 등
-  수비  Defense/Basic                포지션별 수비 이닝·실책 등
-
-세부(Detail) 페이지는 이 방식으로 요청하면 빈 표가 와서 받지 않는다.
-2026년 11월 확인 기준으로 2019년 HitterBasic/Basic2는 KBO 사이트에서 팀별로 걸러도 빈 표가 온다.
-2026-11-18 수집분의 2026 시즌 페이지에는 다른 시즌 페이지가 섞여 있었다(docs/features.md 검증 1). 다시 받을 때는
-응답의 선택된 시즌과 페이지 사이의 선수 중복을 확인해, 어긋나면 멈춘다.
+기록실은 ASP.NET 페이지라 시즌과 페이지를 바꿀 때마다 __VIEWSTATE를 담은 POST 요청을 보낸다.
 
 사용법
   pip install requests beautifulsoup4 lxml pandas
@@ -39,6 +27,7 @@ ID_COLS = ["순위", "선수명", "팀명"]
 
 
 def parse_table(html):
+    """기록실 페이지에서 표 머리글과 행(선수 번호 포함)을 꺼낸다."""
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html, "lxml")
@@ -60,6 +49,7 @@ def fetch_page(page, season):
     s.headers["User-Agent"] = "Mozilla/5.0"
     soup, _, _ = parse_table(s.get(url, timeout=20).text)
 
+    # 숨은 입력값과 선택 상자를 그대로 담고 시즌, 정규시즌, 정렬만 바꿔 폼을 만든다.
     form = {i["name"]: i.get("value", "") for i in soup.select("input[type=hidden]") if i.get("name")}
     for sel in soup.select("select"):
         opt = sel.select_one("option[selected]") or sel.select_one("option")
@@ -73,12 +63,12 @@ def fetch_page(page, season):
         "__EVENTTARGET": P + "lbtnOrderBy",
     })
 
+    # 페이지를 넘기며 받되, 응답 시즌이 다르거나 앞 페이지와 선수가 겹치면 멈춘다(11/18 수집에서 다른 시즌이 섞인 적이 있다).
     head, rows, prev = None, [], None
     seen = set()
     for p in range(1, 200):
         form[P + "hfPage"] = str(p)
         soup, h, r = parse_table(s.post(url, data=form, timeout=20).text)
-        # 2026-11 수집에서 2026 시즌 요청에 다른 시즌 페이지가 돌아온 적이 있어, 응답에 선택된 시즌을 확인한다.
         sel = soup.select_one(f'select[name="{P}ddlSeason$ddlSeason"] option[selected]')
         if sel is not None and sel.get("value") != str(season):
             raise RuntimeError(f"{page} {season}: 응답의 시즌이 {sel.get('value')}이다")
@@ -96,6 +86,7 @@ def fetch_page(page, season):
 
 
 def fetch(start, end):
+    """모든 페이지 종류와 시즌을 받아 원본 사전으로 모은다."""
     tables = {}
     for pages in PAGES.values():
         for page in pages:
@@ -106,12 +97,14 @@ def fetch(start, end):
 
 
 def to_frame(t, season):
+    """받은 표 하나를 시즌 열이 붙은 데이터프레임으로 바꾼다."""
     df = pd.DataFrame(t["rows"], columns=t["head"][: len(t["rows"][0])] if t["rows"] else t["head"])
     df.insert(1, "season", season)
     return df
 
 
 def numeric(df, skip):
+    """값의 90% 이상이 숫자로 바뀌는 열만 숫자형으로 바꾼다."""
     for c in df.columns:
         if c in skip:
             continue
@@ -131,6 +124,7 @@ def innings_to_outs(s):
 
 
 def build(raw, out_dir):
+    """같은 그룹의 페이지를 선수와 시즌으로 합쳐 타자, 투수, 수비 시즌 표를 저장한다."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tables = raw["tables"]
@@ -151,7 +145,7 @@ def build(raw, out_dir):
                 if merged is None:
                     merged = df
                 else:
-                    # 같은 이름의 열(순위·선수명·팀명·AVG 등)은 앞 페이지 것을 쓴다.
+                    # 같은 이름의 열(순위, 선수명, 팀명, AVG 등)은 앞 페이지 것을 쓴다.
                     new = [c for c in df.columns if c not in merged.columns]
                     merged = merged.merge(df[["P_ID", "season"] + new], on=["P_ID", "season"], how="left")
             if merged is not None:
@@ -170,6 +164,7 @@ def build(raw, out_dir):
 
 
 def main():
+    """fetch는 원본을 받아 기존 원본에 시즌별로 바꿔 넣고, build는 표를 만든다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")

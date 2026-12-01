@@ -1,12 +1,4 @@
-"""정리된 피처 표(data/processed/features/)를 검증한다. docs/features.md의 '검증' 절에 결과를 적는다.
-
-  1. 합계 대조: 플레이 기록에서 센 선수-시즌 합계와 기록실·Lahman 합계
-  2. 투구 지표의 리그 평균
-  3. 파크팩터: 연도 간 예측력(단일 시즌 대 3년 축소), 경기 단위 안타 파크팩터와 타석 단위 값의 일치
-  4. 보정의 효과: 팀을 옮긴 선수의 연도 간 상관, 홈·원정 분할 비율과 파크팩터
-  5. 지수의 타석 가중 평균
-
-검증에는 저장소에 든 표만 쓴다(MLB 원본 불필요). 결과는 results/feature_checks/에 저장한다.
+"""정리된 피처 표를 다섯 가지(합계 대조, 투구 지표 평균, 파크팩터, 보정 효과, 지수 평균)로 검증해 results/feature_checks/에 저장한다.
 
 사용법 (저장소 루트에서)
   python scripts/data/check_features.py
@@ -27,6 +19,7 @@ EVENTS = ["single", "double", "triple", "hr", "ubb", "ibb", "hbp", "so"]
 
 
 def load():
+    """타자, 투수 피처 표와 파크팩터 표를 읽는다."""
     h = pd.read_csv(F / "hitter_season.csv", dtype={"player_id": str}, low_memory=False)
     p = pd.read_csv(F / "pitcher_season.csv", dtype={"player_id": str}, low_memory=False)
     pf = pd.read_csv(F / "park_factors.csv")
@@ -34,7 +27,7 @@ def load():
 
 
 def check_totals(h):
-    """플레이 기록 합계(_check)와 시즌 기록(KBO 기록실, Lahman)을 리그·시즌·사건별로, 그리고 선수 단위로 대조한다."""
+    """플레이 기록 합계(_check)와 시즌 기록(KBO 기록실, Lahman)을 리그, 시즌, 사건별로, 그리고 선수 단위로 대조한다."""
     c = pd.read_csv(F / "_check_batter_pbp_totals.csv", dtype={"batter": str}).rename(columns={"batter": "player_id"})
     seasons = c[["league", "season"]].drop_duplicates()
     s = h.merge(seasons, on=["league", "season"])[["league", "season", "player_id", "PA"] + [f"n_{e}" for e in EVENTS]]
@@ -56,7 +49,7 @@ def check_totals(h):
 
 
 def check_pitch_means(h):
-    """투구 지표의 리그·시즌 평균. 모든 타자(규정 미달 포함)를 투구 기록 타석 수로 가중한다. 규정 타자 단순 평균도 함께 둔다."""
+    """투구 지표의 리그, 시즌 평균을 모든 타자의 타석 가중 평균과 규정 타자 단순 평균으로 낸다."""
     cols = ["pitches_pa", "swing", "whiff", "foul_swing", "called_take", "first_swing", "three_ball"]
     rows = []
     for (lg, se), g in h[h["pa_pbp"].notna()].groupby(["league", "season"]):
@@ -74,9 +67,10 @@ def check_pitch_means(h):
 
 
 def check_parks(pf):
-    """연도 간 예측력: s+1 시즌의 단일 시즌 로그 비율을 (a) s 시즌 단일 시즌 원값, (b) s-1 시즌 중심 3년 축소값(창이 s+1과 겹치지 않음)으로
-    예측할 때의 상관. 3년 창이 겹치면 상관이 기계적으로 높아지므로 겹치지 않는 창으로 비교한다. 현재 표의 축소값과,
-    고친 축소 함수(build_features.shrink)를 같은 원값에 다시 적용한 값을 함께 본다."""
+    """다음 시즌 파크팩터를 단일 시즌 원값과 3년 축소값이 얼마나 잘 예측하는지 비교한다.
+
+    3년 창이 다음 시즌과 겹치면 상관이 기계적으로 높아지므로 겹치지 않는 창(s-1 중심)을 쓴다.
+    """
     pf = pf[pf["games"] >= 20].copy()
     raw = pf[["level", "window", "league", "season", "park", "event", "home_teams", "games", "c_home", "n_home", "c_road", "n_road", "ratio"]]
     fixed = pd.concat([shrink(g) for _, g in raw.groupby(["level", "window"])], ignore_index=True)
@@ -100,7 +94,7 @@ def check_parks(pf):
                      "B_median_fixed": three[(three.level == lvl) & (three.league == lg) & (three.event == ev)]["B_fixed"].median()})
     yty = pd.DataFrame(rows)
 
-    # 경기 단위 안타(H) 비율과 타석 단위 안타 네 종류 합의 비율을 같은 구장·시즌에서 비교한다(KBO 2023~).
+    # 경기 단위 안타(H) 비율과 타석 단위 안타 네 종류 합의 비율을 같은 구장, 시즌에서 비교한다(KBO 2023~).
     pa = pf[(pf["level"] == "pa") & (pf["league"] == "KBO") & pf["event"].isin(["single", "double", "triple", "hr"])]
     pa_h = pa.groupby(["window", "season", "park"]).agg(c_home=("c_home", "sum"), n_home=("n_home", "first"),
                                                          c_road=("c_road", "sum"), n_road=("n_road", "first")).reset_index()
@@ -115,7 +109,7 @@ def check_parks(pf):
 
 
 def check_movers(h):
-    """팀을 옮긴 타자(한 시즌 한 팀만 뛰고 다음 시즌 다른 팀)의 연도 간 비율 상관을 보정 전후로 비교한다. 규정 타자만 쓴다."""
+    """팀을 옮긴 규정 타자의 연도 간 비율 상관을 파크 보정 전후로 비교한다."""
     q = h[h["qualified"] & ~h["team"].astype(str).str.contains("/")][["league", "season", "player_id", "team"] +
                                                                     [f"raw_{e}" for e in ["hr", "single", "double", "so", "ubb"]] +
                                                                     ["hr", "single", "double", "so", "ubb"]]
@@ -131,9 +125,7 @@ def check_movers(h):
 
 
 def check_home_road(h, pf_fixed):
-    """한 팀만 뛴 타자의 홈·원정 타석을 팀-시즌으로 합쳐 log(홈 비율 / 원정 비율)을 구하고, 홈구장 파크팩터와 비교한다.
-    파크팩터가 구장 효과를 잡는다면 log(pf)와 상관이 있고, log(홈/원정)에서 log(pf)를 빼면 팀 간 흩어짐이 줄어야 한다.
-    원정 구장들의 평균 파크팩터는 리그 평균(1)으로 근사한다."""
+    """팀-시즌의 홈, 원정 비율 차이를 홈구장 파크팩터와 비교한다(파크팩터가 맞다면 빼고 난 팀 간 흩어짐이 줄어야 한다)."""
     hr = pd.read_csv(F / "_check_batter_home_road.csv", dtype={"batter": str}).rename(columns={"batter": "player_id"})
     one = h[~h["team"].astype(str).str.contains("/")][["league", "season", "player_id", "team"]]
     hr = hr.merge(one, on=["league", "season", "player_id"])
@@ -165,6 +157,7 @@ def check_home_road(h, pf_fixed):
 
 
 def check_index(h, p):
+    """모든 지수의 리그, 시즌 타석 가중 평균이 100인지 확인한다."""
     rows = []
     for df, feats, size, grp in [(h, H_SEASON + H_PITCH, "PA", "hitter"), (p, P_SEASON + P_PITCH, "TBF", "pitcher")]:
         for c in feats:
@@ -177,6 +170,7 @@ def check_index(h, p):
 
 
 def main():
+    """다섯 가지 검증을 차례로 돌려 표로 저장하고 요약을 출력한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 220)
     h, p, pf = load()

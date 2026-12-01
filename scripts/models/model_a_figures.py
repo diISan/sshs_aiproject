@@ -1,4 +1,4 @@
-"""모델 A 결과 그림. results/model_a/의 표를 읽어 results/model_a/figures/에 그린다. 02번 노트북도 이 함수들을 쓴다.
+"""results/model_a/의 표를 읽어 모델 A 그림(기저 비교, 유형 수 선택, 유형 프로필, 유형 지도)을 그린다(02번 노트북도 이 함수를 쓴다).
 
 사용법 (저장소 루트에서)
   python scripts/models/model_a_figures.py
@@ -21,10 +21,12 @@ GROUPS, VERSIONS = ["hitter", "pitcher"], ["B6", "S", "F"]
 
 
 def short(c):
+    """축 이름에서 접두사와 접미사를 떼어 짧게 만든다."""
     return c.replace("b6_", "").replace("_pct", "")
 
 
 def plot_basis():
+    """차원 수별 PCA와 오토인코더의 검증 복원 R²를 그린다."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     for ax, g in zip(axes, GROUPS):
         for v, m in zip(VERSIONS, ["o", "s", "^"]):
@@ -43,6 +45,7 @@ def plot_basis():
 
 
 def plot_selection(group, version):
+    """표현 공간과 k별 귀무 대비 차이와 두 안정성을 그린다."""
     res = pd.read_csv(RES / f"{group}_{version}" / "cluster_selection.csv")
     fig, axes = plt.subplots(1, 3, figsize=(15, 3.8))
     for ax, col, lab in zip(axes, ["gap", "boot_ARI", "season_ARI"], ["silhouette − null silhouette", "bootstrap ARI", "odd/even season ARI"]):
@@ -59,6 +62,7 @@ def plot_selection(group, version):
 
 
 def plot_profile(group, version):
+    """유형별 평균 백분위를 열지도로 그린다."""
     prof = pd.read_csv(RES / f"{group}_{version}" / "type_profile.csv", index_col=0, dtype={"path": str})
     axes_ = [c for c in prof.columns if c.endswith("_pct")]
     m = prof[axes_].to_numpy()
@@ -76,7 +80,7 @@ def plot_profile(group, version):
 
 
 def plot_type_map(group, version):
-    """유형을 입력 백분위 공간의 첫 두 주성분 위에 그린다. 그림용 투영이며 분류에는 쓰이지 않는다."""
+    """유형을 입력 백분위 공간의 첫 두 주성분 위에 그린다(그림용 투영이라 분류에는 쓰지 않는다)."""
     t = pd.read_csv(RES / f"{group}_{version}" / "types.csv", dtype={"player_id": str, "type_path": str})
     axes_ = [c for c in t.columns if c.endswith("_pct")]
     Z = PCA(2).fit_transform(t[axes_])
@@ -91,6 +95,7 @@ def plot_type_map(group, version):
 
 
 def main():
+    """모든 버전의 그림을 저장한다."""
     FIG.mkdir(parents=True, exist_ok=True)
     plot_basis()
     for g in GROUPS:

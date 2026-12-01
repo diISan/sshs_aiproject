@@ -1,14 +1,6 @@
-"""MLB 데이터를 retrosheet.org와 SABR(Lahman)에서 내려받아 data/raw/pro/mlb 아래에 푼다.
+"""Retrosheet 시즌별 CSV를 내려받고 Lahman zip(브라우저로 받은 것)과 함께 필요한 표만 data/raw/pro/mlb 아래에 푼다.
 
-수집 방법은 파일 다운로드다. 계획서에서 쓰는 표만 압축을 푼다.
-  Retrosheet 시즌별 CSV   https://www.retrosheet.org/downloads/{연도}/{연도}csvs.zip
-                          plays(플레이 전후 주자·아웃, 진루 규칙 추정), gameinfo(경기 유형으로 정규시즌 거르기),
-                          teamstats(팀 경기 기록과 이닝별 점수, 득점 분포 검증)
-  Lahman 1871-2025 CSV    SABR Box 공유 폴더(https://sabr.org/lahman-database/)에서 받은 zip을 --lahman-zip으로 넘긴다.
-                          Box는 직접 다운로드 주소를 주지 않아 브라우저로 받아야 한다.
-                          Batting, Pitching, Fielding, People, Teams, Appearances만 푼다.
-
-받은 zip은 root/_zips에 보관한다.
+출처: https://www.retrosheet.org/downloads/{연도}/{연도}csvs.zip, https://sabr.org/lahman-database/
 
 사용법
   python fetch_mlb.py --start 2015 --end 2025 --root data/raw/pro/mlb
@@ -35,6 +27,7 @@ def extract(zip_path, dest, keep):
 
 
 def main():
+    """연도별 Retrosheet zip을 받아 풀고, Lahman zip이 주어지면 함께 푼다."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", type=int, default=2015)
     ap.add_argument("--end", type=int, default=2025)

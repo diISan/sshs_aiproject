@@ -1,10 +1,4 @@
-"""발표 데모가 읽는 데이터를 만든다.
-
-데모(`demo/index.html`)는 서버 없이 파일만으로 열려야 하므로, 데이터를 `window.` 변수에 담은 자바스크립트 파일로 내보낸다.
-형식은 `docs/demo.md`에 있다.
-
-- demo/data/model_b.js    설문 → 유형 확률 모델(모델 B). 계산 방식(linear, centroid, mlp)과 계수, 온도. 파일만 바꾸면 모델이 바뀐다
-- demo/data/demo_data.js  유형·문항 설명, 예시 설문, 유형별 '닮은 목표 시즌' 후보(프로 선수-시즌), 설정값
+"""발표 데모(demo/index.html)가 읽는 모델 B 계수와 예시 설문, 목표 시즌 후보를 서버 없이 열 수 있는 자바스크립트 파일(window 변수)로 내보낸다.
 
 사용법 (저장소 루트에서)
   python scripts/demo/export_demo_data.py
@@ -23,9 +17,10 @@ OUT = ROOT / "demo/data"
 MODEL_DIR = ROOT / "data/processed/model"
 FEAT = ROOT / "data/processed/features"
 
-# 목표 시즌 후보: 같은 리그·시즌·유형 안에서 성적 백분위가 이 값 이상인 시즌
+# 목표 시즌 후보는 같은 리그, 시즌, 유형 안에서 성적 백분위가 이 값 이상인 시즌이다.
 IDEAL_MIN_PCT = 0.8
 
+# 화면에 보일 유형 이름과 한 줄 설명이다.
 TYPES = {
     "hitter": [
         ("적극 스윙형", "초구부터 적극적으로 치고, 볼넷과 투구 수는 적다"),
@@ -42,7 +37,7 @@ TYPES = {
     ],
 }
 
-# 문항 이름, 1·3·5점 행동 기준(docs/survey/README.md), 높을수록 좋은지
+# 문항 이름, 1, 3, 5점 행동 기준(docs/survey/README.md), 높을수록 좋은지를 담는다.
 ITEMS = {
     "s_contact": ("컨택", "헛스윙이 많아 삼진이 잦다", "2스트라이크 뒤에도 절반쯤 맞혀 낸다", "헛스윙 삼진을 거의 당하지 않는다", 1),
     "s_eye": ("선구안", "볼에 자주 방망이가 나간다", "명백한 볼은 참고 유인구엔 가끔 속는다", "스트라이크와 볼을 잘 가린다", 1),
@@ -56,7 +51,7 @@ ITEMS = {
     "s_stamina": ("체력", "1~2이닝 뒤 구위가 떨어진다", "3~4이닝 정도 버틴다", "선발로 5이닝 이상 던진다", 1),
     "s_count": ("3볼 카운트에 몰림", "3볼까지 가는 일이 드물다", "타자 다섯 명 중 한 명꼴로 3볼이 된다", "3볼 카운트가 자주 나온다", -1),
 }
-# 추가 문항의 원 지표(model_b.py의 EXTRA와 같다). 유형 표 안에서 리그·시즌별로 다시 백분위를 매긴다
+# 추가 문항의 원 지표이며 model_b.py와 같게 유형 표 안에서 리그, 시즌별 백분위를 다시 매긴다.
 EXTRA = {"hitter": {"s_aggr": "first_swing_pct", "s_patience": "pitches_pa_pct"}, "pitcher": {"s_count": "three_ball_pct"}}
 
 KBO_TEAM = {"HH": "한화", "HT": "KIA", "KT": "KT", "LG": "LG", "LT": "롯데", "NC": "NC", "OB": "두산", "SK": "SSG", "SS": "삼성", "WO": "키움"}
@@ -65,7 +60,7 @@ MLB_TEAM = {"ANA": "LAA", "CHA": "CWS", "CHN": "CHC", "KCA": "KC", "LAN": "LAD",
 
 
 def load_model_b():
-    """model_b.joblib을 읽는다. model_b.py가 위에서 torch를 불러오므로, torch가 없는 환경에서는 빈 모듈로 대신한다."""
+    """model_b.joblib을 읽는다(model_b.py가 torch를 불러오므로 torch가 없는 환경에서는 빈 모듈로 대신한다)."""
     if "torch" not in sys.modules:
         try:
             import torch  # noqa: F401
@@ -78,7 +73,7 @@ def load_model_b():
 
 
 def model_b_json(bundle):
-    """모델 B의 문항 묶음마다 계산 방식과 계수를 꺼낸다. 로짓을 온도로 나눈 뒤 소프트맥스를 취하면 확률이 된다."""
+    """모델 B의 문항 묶음마다 계산 방식, 계수, 온도를 꺼낸다."""
     ev = pd.read_csv(ROOT / "results/model_b/eval_summary.csv")
     out = {}
     for key, b in bundle.items():
@@ -89,7 +84,7 @@ def model_b_json(bundle):
         elif name == "centroid":
             spec = {"kind": "centroid", "C": base.c.round(6).tolist()}
         else:
-            # MLP: 층마다 W(출력 × 입력), b. 활성화는 마지막 층을 빼고 relu
+            # MLP는 층마다 가중치와 편향을 꺼내며, 활성화는 마지막 층을 뺀 relu다.
             layers = [m for m in base.net if hasattr(m, "weight")]
             spec = {"kind": "mlp", "activation": "relu",
                     "layers": [{"W": l.weight.detach().numpy().round(6).tolist(), "b": l.bias.detach().numpy().round(6).tolist()} for l in layers]}
@@ -102,22 +97,21 @@ def model_b_json(bundle):
 
 
 def performance(group):
-    """선수-시즌 성적 점수와 리그·시즌 안 백분위. 타자는 가중 출루(wOBA 계열 근사), 투수는 FIP 계열 근사를 쓴다."""
+    """선수-시즌 성적 점수(타자 wOBA 계열, 투수 FIP 계열 근사)와 리그, 시즌 안 백분위를 낸다."""
     f = pd.read_csv(FEAT / f"{group}_season.csv", dtype={"player_id": str}, low_memory=False).copy()
     if group == "hitter":
-        # 파크·리그 보정된 타석당 비율에 일반적인 wOBA 가중치를 곱했다. 리그·시즌 안 순위만 쓰므로 가중치의 절대 크기는 상관없다
+        # 보정된 타석당 비율에 wOBA 가중치를 곱하며, 리그, 시즌 안 순위만 쓰므로 가중치의 절대 크기는 상관없다.
         f["perf"] = (0.69 * f["ubb"] + 0.72 * f["hbp"] + 0.89 * f["single"] + 1.27 * f["double"] + 1.62 * f["triple"] + 2.10 * f["hr"])
         keep = ["PA", "AB", "H", "n_single", "n_double", "n_triple", "n_hr", "n_ubb", "n_ibb", "n_hbp", "n_sf", "n_so", "sb"]
     else:
-        # 상대 타자당 (13 HR + 3 (BB + HBP) − 2 K). 낮을수록 좋으므로 부호를 바꾼다
+        # 상대 타자당 13 HR + 3 (BB + HBP) − 2 K는 낮을수록 좋으므로 부호를 바꾼다.
         f["perf"] = -(13 * f["hr"] + 3 * (f["ubb"] + f["hbp"]) - 2 * f["so"])
         keep = ["TBF", "G", "GS", "IPouts", "n_hr", "n_ubb", "n_so"]
     return f[["league", "season", "player_id", "perf"] + keep]
 
 
 def ideal_pool(group, items):
-    """같은 리그·시즌·유형 안에서 성적이 상위 20%인 프로 선수-시즌. 데모가 이 중 부원과 문항이 가장 가까운 시즌을 고른다.
-    유형마다 그 유형의 가장 좋은 모습을 목표로 삼으려고 유형 안에서 순위를 매기고, 리그·시즌 전체 안의 순위(league_pct)도 함께 둔다."""
+    """같은 리그, 시즌, 유형 안에서 성적 상위 20%인 프로 선수-시즌을 목표 시즌 후보로 모은다(유형마다 그 유형의 좋은 모습을 목표로 삼으려고 유형 안에서 순위를 매긴다)."""
     df = pd.read_csv(MODEL_DIR / f"{group}_types.csv", dtype={"player_id": str})
     g = [df["league"], df["season"]]
     for item, col in EXTRA[group].items():
@@ -127,6 +121,7 @@ def ideal_pool(group, items):
     df["perf_pct"] = df.groupby(["league", "season", "type"])["perf"].rank(pct=True)
     df = df[df["perf_pct"] >= IDEAL_MIN_PCT].copy()
 
+    # 후보마다 화면에 보일 팀 이름, 백분위, 문항 값, 시즌 기록을 담는다.
     rows = []
     for r in df.itertuples(index=False):
         team = str(r.team)
@@ -147,7 +142,7 @@ def ideal_pool(group, items):
 
 
 def example_survey():
-    """예시 설문(실제 부원이 아니다). 평가자별 응답과 예시 부원 설정."""
+    """예시 설문(실제 부원이 아니다)의 평가자별 응답과 부원 설정을 읽는다."""
     sv = pd.read_csv(ROOT / "data/example/school_survey_example.csv", encoding="utf-8-sig")
     truth = pd.read_csv(ROOT / "data/example/school_roster_truth.csv", encoding="utf-8-sig").set_index("code")
     roster = []
@@ -160,6 +155,7 @@ def example_survey():
 
 
 def main():
+    """두 데이터 파일을 써서 demo/data/에 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     bundle = load_model_b()
     mb = model_b_json(bundle)
@@ -168,6 +164,7 @@ def main():
         "window.MODEL_B = " + json.dumps({"source": "results/models/model_b.joblib", "sets": mb}, ensure_ascii=False) + ";\n",
         encoding="utf-8")
 
+    # 문항이 가장 많은 묶음 기준으로 유형, 문항, 후보, 예시 설문을 한 파일에 담는다.
     widest = {g: max((v for v in mb.values() if v["group"] == g), key=lambda v: len(v["items"]))["items"] for g in TYPES}
     data = {
         "config": {"ideal_min_pct": IDEAL_MIN_PCT, "top_n": 3},

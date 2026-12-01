@@ -1,0 +1,41 @@
+group,items,model,accuracy,log_loss
+hitter,H5,logit (chosen),0.6418,0.8513
+hitter,H5,mlp_hard,0.6396,0.8567
+hitter,H5,mlp_soft,0.6412,0.8577
+hitter,H5,centroid,0.6335,0.8629
+hitter,H5,mlp_clean,0.6357,0.8637
+hitter,H5,gradient boosting,0.6195,0.8968
+hitter,H5,knn (k=50),0.6105,0.9993
+hitter,H5,majority,0.281,1.3835
+hitter,H6,mlp_soft,0.7195,0.671
+hitter,H6,logit,0.7198,0.6736
+hitter,H6,centroid (chosen),0.7191,0.675
+hitter,H6,mlp_hard,0.7176,0.6767
+hitter,H6,mlp_clean,0.7165,0.6816
+hitter,H6,gradient boosting,0.7062,0.7166
+hitter,H6,knn (k=50),0.6968,0.792
+hitter,H6,majority,0.281,1.3835
+hitter,H7,mlp_soft,0.7493,0.5973
+hitter,H7,logit (chosen),0.7498,0.5987
+hitter,H7,mlp_hard,0.7483,0.605
+hitter,H7,centroid,0.7454,0.6091
+hitter,H7,mlp_clean,0.7436,0.6123
+hitter,H7,gradient boosting,0.7332,0.6562
+hitter,H7,knn (k=50),0.7249,0.72
+hitter,H7,majority,0.281,1.3835
+pitcher,P3,gradient boosting,0.6961,0.7498
+pitcher,P3,mlp_hard,0.6943,0.753
+pitcher,P3,logit (chosen),0.6946,0.7565
+pitcher,P3,mlp_clean,0.691,0.7632
+pitcher,P3,centroid,0.6793,0.7928
+pitcher,P3,mlp_soft,0.6943,0.8353
+pitcher,P3,knn (k=50),0.6942,0.8713
+pitcher,P3,majority,0.2434,1.6003
+pitcher,P4,mlp_hard,0.7469,0.632
+pitcher,P4,logit (chosen),0.7437,0.6369
+pitcher,P4,gradient boosting,0.7438,0.646
+pitcher,P4,mlp_clean,0.7426,0.6491
+pitcher,P4,centroid,0.7279,0.6836
+pitcher,P4,knn (k=50),0.7404,0.751
+pitcher,P4,mlp_soft,0.746,0.7539
+pitcher,P4,majority,0.2434,1.6003

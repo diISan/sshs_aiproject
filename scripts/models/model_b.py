@@ -1,7 +1,4 @@
-"""모델 B: 야구부 설문(1~5점)을 모델 A의 유형 확률로 바꾼다.
-
-프로 선수에게는 설문이 없으므로, 리그·시즌 안 백분위에서 평가자 오차가 들어간 가상 설문을 만들어 학습한다.
-2022년 이전 시즌으로 학습하고 2023년 이후 시즌으로 평가한다. 방법과 결과는 docs/model_b.md에 있다.
+"""모델 B(설문 연결 모델): 프로 선수의 백분위로 평가자 오차가 든 가상 설문을 만들어 학습하고, 설문(1~5점)을 모델 A의 유형 확률로 바꾼다.
 
 사용법 (저장소 루트에서)
   python scripts/models/model_b.py run              # 문항 묶음 × 모델 × 시드 평가, results/model_b/에 저장
@@ -9,8 +6,7 @@
   python scripts/models/model_b.py final            # 모든 시즌으로 다시 학습해 results/models/model_b.joblib 저장
   python scripts/models/model_b.py predict --survey data/raw/school/survey.csv   # 실제 설문을 유형 확률로 변환
 
-설문 파일 형식(predict): 한 행이 평가자 한 명의 응답이다. 열은 code(익명 코드), group(hitter/pitcher), rater(self/peer/coach)와 문항 열
-(타자 s_contact, s_eye, s_power, s_hit, s_speed[, s_aggr, s_patience], 투수 s_stuff, s_control, s_stamina[, s_count]).
+설문 파일은 평가자 한 명이 한 행이고, 열은 code, group, rater와 문항 열(s_contact 등)이다.
 """
 import argparse
 import copy
@@ -38,8 +34,7 @@ TEST_FROM = 2023
 SEED = 0
 warnings.filterwarnings("ignore", category=UserWarning)
 
-# 설문 문항. 기본 문항은 모델 A의 finalize가 만든 s_* 열(docs/survey/README.md 대응표)이다.
-# 추가 후보 문항은 스윙 성향(타자)과 볼카운트(투수)로, 기본 문항으로 갈리지 않는 유형 쌍을 가르는 축에서 골랐다(docs/model_b.md 1절).
+# 문항 묶음이며, 추가 문항(스윙 성향, 볼카운트)은 기본 문항으로 갈리지 않는 유형 쌍을 가르려고 더했다.
 BASE = {"hitter": ["s_contact", "s_eye", "s_power", "s_hit", "s_speed"], "pitcher": ["s_stuff", "s_control", "s_stamina"]}
 EXTRA = {"hitter": {"s_aggr": "first_swing_pct", "s_patience": "pitches_pa_pct"}, "pitcher": {"s_count": "three_ball_pct"}}
 ITEM_SETS = {
@@ -50,13 +45,12 @@ ITEM_LABEL = {"s_contact": "contact", "s_eye": "plate discipline", "s_power": "p
               "s_aggr": "early-count aggression", "s_patience": "sees many pitches", "s_stuff": "stuff", "s_control": "control",
               "s_stamina": "stamina", "s_count": "falls behind 3-ball"}
 
-# 평가자 오차 (σ, 자기평가 과대 b_self, 동료 과대 b_peer). lenient는 학습에 넣지 않고 평가에만 쓰는 조건으로,
-# 모두가 후하게 답하는 경우(자기 +0.8, 동료 +0.4 표준편차)다.
+# 평가자 오차 수준(인식 오차 σ, 자기평가 과대, 동료 과대)이며, lenient는 학습에 넣지 않고 평가에만 쓰는 후한 응답 조건이다.
 NOISE = {"none": (0.0, 0.0, 0.0), "low": (0.3, 0.2, 0.0), "mid": (0.6, 0.3, 0.0), "high": (1.0, 0.5, 0.0)}
 TEST_NOISE = {**NOISE, "lenient": (0.6, 0.8, 0.4)}
 RATERS = (1, 3, 5)
 MODELS = ["centroid", "logit", "mlp_clean", "mlp_hard", "mlp_soft"]
-# 최종 모델 선택 순서(단순한 것부터). mlp_clean은 잡음 주입의 효과를 보는 비교 기준이라 후보에서 뺀다.
+# 최종 모델 선택은 단순한 순서로 비교하며, mlp_clean은 잡음 주입의 효과를 보는 비교 기준이라 후보에서 뺀다.
 SIMPLE_ORDER = ["centroid", "logit", "mlp_hard", "mlp_soft"]
 SELECT_AT, SELECT_TOL = ("mid", 3), 0.01
 
@@ -81,7 +75,7 @@ def count_cols(group):
 
 
 def actual_rates(df, group):
-    """선수-시즌의 실제 타석 결과 비율. 모델 A 결과 분포 표와 같은 범주(원 카운트, 파크 보정 없음)."""
+    """선수-시즌의 실제 타석 결과 비율을 모델 A 결과 분포와 같은 범주로 계산한다."""
     n = df["PA"] if group == "hitter" else df["TBF"]
     r = pd.DataFrame({"K": df["n_so"], "BB_HBP": df["n_ubb"] + df["n_ibb"] + df["n_hbp"], "1B": df["n_single"]})
     if group == "hitter":
@@ -95,14 +89,14 @@ def actual_rates(df, group):
 
 
 def outcome_table(group):
-    """리그별 유형별 결과 분포(모델 A 출력). 시뮬레이터가 유형 확률로 가중해 쓰는 표와 같다."""
+    """모델 A의 리그별 유형별 타석 결과 분포를 읽는다."""
     t = pd.read_csv(MODEL_DIR / f"{group}_type_outcomes.csv")
     cats = ["K", "BB_HBP", "1B", "2B", "3B", "HR", "out_in_play"] if group == "hitter" else ["K", "BB_HBP", "1B", "2B_3B", "HR", "out_in_play"]
     return {lg: g.sort_values("type")[cats].to_numpy() for lg, g in t.groupby("league")}, cats
 
 
 def one_rater(z, sigma, bias, rng):
-    """평가자 한 명의 답. 정규 점수에 인식 오차와 과대 경향을 더한 값의 백분위를 5등분해 1~5점으로 답한다."""
+    """평가자 한 명의 1~5점 답을 만든다(정규 점수에 인식 오차와 과대 경향을 더한 뒤 5등분)."""
     return np.clip(np.ceil(norm.cdf(z + rng.normal(0, sigma, z.shape) + bias) * 5), 1, 5)
 
 
@@ -128,18 +122,18 @@ def rater_error_table(df, group, items, rng):
 
 
 def augment(P, rng, reps, levels=NOISE):
-    """잡음 주입 학습 데이터: 잡음 수준 × 평가자 수(1, 3, 5명)마다 설문을 reps번 만든다. 행마다 원래 선수 번호를 함께 돌려준다."""
+    """잡음 수준과 평가자 수마다 가상 설문을 reps번 만들어 잡음 주입 학습 데이터를 만든다."""
     Xs = [simulate_survey(P, lv, n, rng) for _ in range(reps) for lv in levels for n in RATERS]
     return np.vstack(Xs).astype(np.float32), np.tile(np.arange(len(P)), len(Xs))
 
 
-# 작은 MLP (문항 → 64 → 32 → 유형). 전체 배치 Adam으로 학습하고, 검증 손실이 patience회 동안 줄지 않으면 멈춘 뒤
-# 가장 좋았던 가중치를 쓴다. 목표는 정수 유형(hard) 또는 모델 A의 소속 확률(soft)이다.
 class MLP:
+    """문항 → 64 → 32 → 유형 MLP를 전체 배치 Adam과 조기 종료로 학습한다(목표는 정수 유형 또는 모델 A 소속 확률)."""
     def __init__(self, K, seed, hidden=(64, 32), lr=1e-2, wd=1e-4, max_epochs=3000, patience=100):
         self.K, self.seed, self.hidden, self.lr, self.wd, self.max_epochs, self.patience = K, seed, hidden, lr, wd, max_epochs, patience
 
     def fit(self, X, T, Xv, Tv):
+        """검증 손실이 patience회 동안 줄지 않으면 멈추고 가장 좋았던 가중치로 되돌린다."""
         torch.manual_seed(self.seed)
         layers, d = [], X.shape[1]
         for h in self.hidden:
@@ -182,6 +176,7 @@ class MLP:
 
 
 class Logit:
+    """잡음 주입 설문으로 학습하는 다항 로지스틱 회귀."""
     def __init__(self, seed):
         self.m = LogisticRegression(max_iter=3000, C=1.0, random_state=seed)
 
@@ -194,7 +189,7 @@ class Logit:
 
 
 class Centroid:
-    """계획서의 기준선. 유형마다 깨끗한 설문 점수의 평균을 중심으로 두고, 거리 제곱의 음수를 로짓으로 쓴다."""
+    """계획서의 기준선으로, 유형별 깨끗한 설문 평균까지 거리 제곱의 음수를 로짓으로 쓴다."""
     def fit(self, X, y, K):
         self.c = np.array([X[y == k].mean(0) for k in range(K)])
         return self
@@ -204,15 +199,16 @@ class Centroid:
 
 
 def softmax(L):
+    """수치 안정성을 위해 최댓값을 뺀 소프트맥스."""
     L = L - L.max(1, keepdims=True)
     e = np.exp(L)
     return e / e.sum(1, keepdims=True)
 
 
 class Calibrated:
-    """온도 보정. 잡음 섞인 검증 설문에서 정수 유형에 대한 로그 손실이 가장 작은 온도 하나로 로짓을 나눈다.
-    모든 모델이 같은 목표(정수 유형의 확률)를 내도록 soft 학습 모델도 정수 유형에 맞춰 보정한다."""
+    """잡음 섞인 검증 설문에서 로그 손실이 가장 작은 온도로 로짓을 나눈다(다섯 모델이 같은 양, 정수 유형의 확률을 내도록)."""
     def __init__(self, base, Xv, yv):
+        """검증 설문에서 로그 손실을 최소로 하는 온도를 찾는다."""
         self.base = base
         L = base.logits(Xv)
         nll = lambda logT: -np.log(softmax(L / np.exp(logT))[np.arange(len(yv)), yv] + 1e-12).mean()
@@ -223,7 +219,7 @@ class Calibrated:
 
 
 def split_players(df, frac=0.15, seed=SEED):
-    """학습 시즌 선수를 선수 단위로 나눠 검증(조기 종료·온도 보정)용을 뗀다. 같은 선수의 다른 시즌이 양쪽에 들어가지 않는다."""
+    """같은 선수의 다른 시즌이 양쪽에 들어가지 않도록 선수 단위로 검증용 15%를 뗀다."""
     ids = df["league"] + ":" + df["player_id"]
     u = np.sort(ids.unique())
     val_ids = set(np.random.default_rng(seed).choice(u, int(len(u) * frac), replace=False))
@@ -231,7 +227,7 @@ def split_players(df, frac=0.15, seed=SEED):
 
 
 def fit_all(P, y, Y, K, seed, reps, only=None):
-    """한 시드에서 다섯 모델(only를 주면 그 모델만)을 학습한다. P, y, Y는 학습 시즌 선수의 문항 백분위, 정수 유형, 모델 A 소속 확률."""
+    """한 시드에서 다섯 모델(only를 주면 그 모델만)을 학습하고 온도 보정한다."""
     torch.set_num_threads(1)
     rng = np.random.default_rng(seed)
     tr = P["_tr"]
@@ -254,6 +250,7 @@ def fit_all(P, y, Y, K, seed, reps, only=None):
 
 
 def ece(prob, y, bins=10):
+    """확신도 구간별 정확도와 확신도 차이의 가중 평균(보정 오차)을 잰다."""
     conf, pred = prob.max(1), prob.argmax(1)
     edges = np.linspace(0, 1, bins + 1)
     e = 0.0
@@ -265,8 +262,7 @@ def ece(prob, y, bins=10):
 
 
 def metrics(prob, y, K, mix, actual, base):
-    """유형 지표와 타석 결과 지표. mix는 선수 리그의 유형별 결과 분포(선수 × 유형 × 범주), actual은 실제 비율, base는 리그 평균 비율.
-    outcome_R2는 범주마다 리그 평균 대비 실제 비율의 변동 중 예측 비율이 설명한 몫을 구해 범주 평균을 낸 값이다."""
+    """유형 지표(정확도, F1, 로그 손실, ECE)와 유형 확률로 가중한 타석 결과의 설명력을 잰다."""
     pred = prob.argmax(1)
     top2 = np.argsort(-prob, 1)[:, :2]
     pred_rates = np.einsum("nk,nkc->nc", prob, mix)
@@ -283,8 +279,8 @@ def league_base(te, actual):
 
 
 def reference_rows(te, y, K, probs_a, mix, actual):
+    """유형을 모를 때, 정수 유형을 알 때, 모델 A 확률을 알 때의 타석 결과 지표를 비교 기준으로 낸다."""
     base = league_base(te, actual)
-    """비교 기준: 유형을 모를 때(리그별 유형 비율), 정수 유형을 알 때, 모델 A 확률을 알 때의 타석 결과 오차."""
     rows = []
     for lg, m in [("all", np.ones(len(te), bool)), ("KBO", (te["league"] == "KBO").to_numpy()), ("MLB", (te["league"] == "MLB").to_numpy())]:
         prior = np.zeros((m.sum(), K))
@@ -298,6 +294,7 @@ def reference_rows(te, y, K, probs_a, mix, actual):
 
 
 def run_one(group, set_name, seed, reps, draws):
+    """한 문항 묶음, 한 시드에서 2022년 이전으로 학습하고 2023년 이후 선수의 가상 설문으로 평가한다."""
     df, K, probs_a = load(group)
     items = ITEM_SETS[group][set_name]
     trm = (df["season"] < TEST_FROM).to_numpy()
@@ -336,8 +333,7 @@ def run_one(group, set_name, seed, reps, draws):
 
 
 def select(summary):
-    """최종 모델 선택 규칙(실행 전에 정함): 평가자 3명·mid 잡음에서 전체 평가 표본의 로그 손실(시드·추출 평균)이
-    가장 작은 모델. 가장 작은 값과 0.01 안쪽이면 더 단순한 모델(centroid < logit < mlp_hard < mlp_soft)을 고른다."""
+    """평가자 3명, mid 잡음의 로그 손실이 가장 작은 모델을 고른다(0.01 안쪽이면 더 단순한 모델, 규칙은 실행 전에 정함)."""
     lv, n = SELECT_AT
     s = summary[(summary["noise"] == lv) & (summary["raters"] == n) & (summary["league"] == "all") & summary["model"].isin(SIMPLE_ORDER)]
     out = {}
@@ -349,6 +345,7 @@ def select(summary):
 
 
 def run(cfg):
+    """문항 묶음과 시드를 병렬로 평가해 요약 표, 기준값, 선택 결과를 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = [(g, s, SEED + i) for g in ITEM_SETS for s in ITEM_SETS[g] for i in range(cfg.seeds)]
     t0 = time.time()
@@ -364,6 +361,7 @@ def run(cfg):
     summ = summ.reset_index()
     summ.round(4).to_csv(OUT / "eval_summary.csv", index=False)
 
+    # 비교 기준(유형을 모를 때, 알 때, 모델 A 확률)의 타석 결과 지표를 함께 저장한다.
     refs = []
     for g in ITEM_SETS:
         df, K, probs_a = load(g)
@@ -386,10 +384,11 @@ def run(cfg):
 
 
 def final(cfg):
-    """모든 시즌으로 다시 학습한다. 문항 묶음마다 선택 규칙이 고른 모델을 저장해, 실제 설문이 어떤 문항으로 실시되든 쓸 수 있게 한다."""
+    """문항 묶음마다 선택된 모델을 모든 시즌으로 다시 학습해 저장한다(실제 설문이 어떤 문항 묶음이어도 쓸 수 있게)."""
     chosen = json.loads((OUT / "summary.json").read_text(encoding="utf-8"))["chosen_model"]
 
     def one(g, s):
+        """한 문항 묶음의 배포 모델을 학습한다."""
         df, K, probs_a = load(g)
         items = ITEM_SETS[g][s]
         P = {"X": df[items].to_numpy(), "_tr": split_players(df)}
@@ -408,7 +407,7 @@ def final(cfg):
 
 
 def predict(survey, bundle=None):
-    """평가자별 응답 표를 부원별 평균 점수로 묶어 유형 확률로 바꾼다. 응답에 있는 문항으로 가장 넓은 문항 묶음을 고른다."""
+    """평가자별 응답을 부원별 평균 점수로 묶고, 응답에 있는 문항으로 쓸 수 있는 가장 넓은 묶음의 모델로 유형 확률을 낸다."""
     bundle = bundle or joblib.load(ROOT / "results/models/model_b.joblib")
     out = []
     for g, sub in survey.groupby("group"):
@@ -429,6 +428,7 @@ def predict(survey, bundle=None):
 
 
 def main():
+    """run, figures, final, predict 명령을 나눠 실행한다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")

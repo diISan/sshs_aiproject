@@ -1,8 +1,4 @@
-"""예시 설문: 실제 야구부 설문을 받기 전에 전체 흐름을 돌려 보기 위한 가상 야구부의 설문 응답을 만든다.
-
-실제 부원이 아니다. 타자 12명과 투수 5명에게 의도한 능력 수준(문항별 백분위)을 정해 두고, 모델 B와 같은 평가자 오차
-(mid: 인식 오차 σ = 0.6, 자기평가 +0.3)로 자기평가 1명과 동료평가 2명의 1~5점 응답을 만든다. 의도한 수준은 따로 저장해,
-흐름이 그 수준을 얼마나 되찾는지 확인하는 데 쓴다.
+"""실제 부원이 아닌 가상 야구부(타자 12명, 투수 5명)의 예시 설문 응답을 모델 B와 같은 평가자 오차로 만든다.
 
 사용법 (저장소 루트에서)
   python scripts/data/example_survey.py
@@ -51,12 +47,13 @@ PITCHERS = {
 
 
 def rater(p, bias, rng):
-    """모델 B의 평가자와 같다. 정규 점수에 인식 오차와 과대 경향을 더한 값의 백분위를 5등분해 1~5점으로 답한다."""
+    """평가자 한 명의 1~5점 답을 만든다(정규 점수에 인식 오차와 과대 경향을 더한 뒤 5등분)."""
     z = norm.ppf(np.clip(p, 1e-3, 1 - 1e-3))
     return np.clip(np.ceil(norm.cdf(z + rng.normal(0, SIGMA, z.shape) + bias) * 5), 1, 5).astype(int)
 
 
 def main():
+    """부원마다 자기평가 1명과 동료평가 2명의 응답을 만들고, 의도한 능력 수준과 함께 저장한다."""
     rng = np.random.default_rng(SEED)
     rows, truth = [], []
     for group, roster, items in [("hitter", HITTERS, H_ITEMS), ("pitcher", PITCHERS, P_ITEMS)]:

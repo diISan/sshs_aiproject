@@ -1,0 +1,5 @@
+estimator,n_team_seasons,corr,RMSE_runs_per_game,mean_error_pct,MAE_pct
+RC,152,0.9558,0.301,-4.6139,5.1599
+BaseRuns,152,0.9656,0.298,-4.8524,5.0953
+LinearWeights,152,0.9709,0.1537,0.0841,2.4525
+Simulator,152,0.9613,0.1881,1.3964,3.1154

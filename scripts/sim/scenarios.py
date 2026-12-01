@@ -1,15 +1,4 @@
-"""갈래 2와 종합: 설문 → 유형 확률 → 시뮬레이터로 타순, 작전 성향, 훈련 우선순위, 투수 운용을 정하고, 설문 잡음에 대한 순위 유지율을 잰다.
-
-흐름
-  1. 설문(평가자별 응답)을 부원별 평균 점수로 묶고 모델 B로 유형 확률을 낸다.
-  2. 타자는 유형 확률로 가중한 KBO 유형별 타석 결과 분포에 문항 보정(scripts/sim/simulator.py)을 더해 선수별 분포를 만든다.
-  3. 선발 9명: 선수 한 명으로 9명을 채운 타선의 9이닝 기대 득점(선수 가치) 상위 9명.
-     타순: 규칙 기반 후보 세 개 중 가장 좋은 것에서 출발해 두 자리 맞바꾸기로 기대 득점이 오르지 않을 때까지 고친다.
-  4. 작전 성향: 강공(power), 기본(standard), 작전 야구(small)의 기대 득점을 비교한다.
-  5. 훈련 우선순위: 선발 9명 × 타격 문항 5개마다 평균 점수를 1점 올렸을 때(최대 5점) 팀 기대 득점이 얼마나 느는지 계산한다.
-     투수는 문항을 1점 올렸을 때 9이닝 기대 실점이 얼마나 주는지 계산한다.
-  6. 순위 유지율: 응답 하나하나를 −1, 0, +1점 중 하나로 무작위로 바꾼 설문으로 1~5를 다시 돌려, 결론이 같은 비율을 잰다.
-  모든 비교는 같은 난수(공통 난수)를 써서 시나리오 사이의 차이가 시뮬레이션 잡음에 덜 흔들리게 한다.
+"""갈래 2와 종합: 설문을 유형 확률과 선수별 타석 분포로 바꿔 시뮬레이터로 타순, 작전 성향, 훈련 우선순위, 투수 운용을 정하고, 설문 잡음에 대한 순위 유지율을 잰다.
 
 사용법 (저장소 루트에서)
   python scripts/sim/scenarios.py run [--survey data/example/school_survey_example.csv] [--reps 200]
@@ -33,6 +22,7 @@ import model_b  # noqa: E402
 import model_a  # noqa: E402,F401  (팀 유형 지도 객체를 불러올 때 필요)
 import simulator as sim  # noqa: E402
 
+# 결과 경로, 문항 목록, 화면과 요약에 쓰는 한국어 이름이다.
 OUT = ROOT / "results/scenarios"
 SEED = 7
 H_ITEMS = ["s_contact", "s_eye", "s_power", "s_hit", "s_speed", "s_aggr", "s_patience"]
@@ -47,7 +37,9 @@ STRAT_KO = {"power": "강공", "standard": "기본", "small": "작전 야구(번
 
 
 class Context:
+    """수준 가정, 유형 분포, 보정 계수, 모델 B, 팀 유형 지도를 한 번만 읽어 두는 묶음."""
     def __init__(self, level="school"):
+        """수준 가정에 맞는 엔진과 공통 자료를 읽는다."""
         self.level = level
         self.engine = sim.Engine(level=level)
         self.tables = sim.type_tables("KBO")
@@ -68,7 +60,7 @@ def mean_scores(survey):
 
 
 def players(means, ctx):
-    """평균 점수 표(variant 열이 있으면 변형마다)에서 선수별 유형 확률, 타석 결과 분포, 도루 시도율·성공률을 만든다."""
+    """평균 점수 표(변형이 있으면 변형마다)에서 선수별 유형 확률, 타석 결과 분포, 도루 시도율을 만든다."""
     pr = model_b.predict(means.rename(columns={"code": "_c"}).assign(code=lambda d: d["_c"] + "|" + d.get("variant", "base")), ctx.bundle)
     pr[["code", "variant"]] = pr["code"].str.split("|", expand=True)
     out = {}
@@ -90,16 +82,18 @@ def players(means, ctx):
 
 
 def runs(ctx, P7, att, succ, G, seed, strategy="standard", bunt_ok=None):
+    """타순의 9이닝 평균 득점을 같은 시드로 계산한다(시나리오끼리 같은 난수를 써서 비교가 덜 흔들린다)."""
     rng = np.random.default_rng(seed)
     return ctx.engine.play(ctx.engine.adjust(P7), att, succ, G, rng, strategy=strategy, bunt_ok=bunt_ok).mean()
 
 
 def player_values(ctx, P7, att, succ, G, seed):
+    """선수 한 명으로 9명을 채운 타선의 9이닝 득점을 선수 가치로 낸다."""
     return np.array([runs(ctx, np.repeat(P7[i:i + 1], 9, 0), np.repeat(att[i], 9), np.repeat(succ[i], 9), G, seed) for i in range(len(P7))])
 
 
 def lineup_search(ctx, P7, att, succ, values, G, seed, passes=3, eps=0.003):
-    """선발 9명과 타순을 정한다. 규칙 기반 후보 세 개를 비교한 뒤 두 자리 맞바꾸기(최선 개선)를 반복한다."""
+    """규칙 기반 타순 후보 세 개 중 가장 좋은 것에서 출발해 두 자리 맞바꾸기로 기대 득점이 오르지 않을 때까지 고친다."""
     start = np.argsort(-values)[:9]
     obp = P7[:, 1:6].sum(1)
     book_slots = [2, 4, 1, 3, 5, 6, 7, 8, 9]   # 가치 1위 → 2번, 2위 → 4번, 3위 → 1번, 4위 → 3번, 5위 → 5번, 나머지는 순서대로
@@ -126,7 +120,7 @@ def lineup_search(ctx, P7, att, succ, values, G, seed, passes=3, eps=0.003):
 
 
 def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
-    """설문 하나로 전체 결론을 낸다. full=False면 순위 유지율 계산에 필요한 값만 낸다."""
+    """설문 하나로 타순, 작전, 훈련 우선순위, 투수, 팀 유형의 결론을 낸다(full=False면 유지율 계산에 필요한 값만 낸다)."""
     means = mean_scores(survey)
     base = players(means.assign(variant="base"), ctx)
     hit, P7, att, succ = base["hitter"], base["hitter_P"], base["hitter_att"], base["hitter_succ"]
@@ -135,7 +129,7 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
     order, base_runs, cand_runs, start_name = lineup_search(ctx, P7, att, succ, values, G, seed, passes=3 if full else 2)
     res = {"lineup": codes[order].tolist(), "lineup_runs": base_runs, "values": dict(zip(codes, values.round(4)))}
 
-    # 작전 성향: 선발 중 선수 가치가 낮은 세 명에게 번트를 맡긴다.
+    # 작전 성향을 비교하며, 번트는 선발 중 선수 가치가 낮은 세 명에게 맡긴다.
     low3 = set(np.argsort(values[order])[:3])
     bunt_ok = np.array([i in low3 for i in range(9)])
     res["strategy"] = {s: runs(ctx, P7[order], att[order], succ[order], G, seed, strategy=s, bunt_ok=bunt_ok) for s in sim.STRATEGIES}
@@ -143,7 +137,7 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
     if full and mc_check:
         mc_base = runs(ctx, P7[order], att[order], succ[order], mc_check, seed, strategy=res["best_strategy"], bunt_ok=bunt_ok)
 
-    # 훈련 우선순위(타자): 선발 9명 × 문항 5개. 평균 점수 +1(최대 5).
+    # 선발 9명 × 타격 문항 5개마다 평균 점수를 1점 올린 변형 설문을 만든다.
     hm = means[means["group"] == "hitter"].set_index("code")
     var = []
     for c in codes[order]:
@@ -154,7 +148,7 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
             row[it] = min(5.0, row[it].iloc[0] + 1)
             var.append(row)
     vp = players(pd.concat(var, ignore_index=True), ctx)
-    # 효과는 득점 가치(선형 가중치)로 계산한다. 기준은 선발 9명의 평균 분포이고, 타석 수는 타순 자리마다 다르다.
+    # 효과는 득점 가치 × 타순 자리별 타석 수로 계산한다(효과가 작아 몬테카를로로는 순위가 흔들린다).
     eng = ctx.engine
     P8o = eng.adjust(P7[order])
     lw = eng.linear_weights(P8o.mean(0), att[order].mean(), succ[order].mean(), res["best_strategy"])
@@ -178,13 +172,13 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
         res["lw_vs_mc"] = {"corr": float(tr[["delta_runs", "delta_runs_mc"]].corr().iloc[0, 1]),
                            "top3_mc": [f"{a}:{b}" for a, b in tr.sort_values("delta_runs_mc", ascending=False)[["code", "item"]].head(3).to_numpy()]}
     res["top3_training"] = [f"{a}:{b}" for a, b in zip(tr["code"].head(3), tr["item"].head(3))]
-    # 팀 단위 요약: 문항별 평균 효과(어떤 능력을 키울지)와 선수별 최대 효과(누구를 키울지)
+    # 문항별 평균 효과와 선수별 최대 효과를 팀 단위 요약으로 둔다.
     res["item_effect"] = tr.groupby("item")["delta_runs"].mean().sort_values(ascending=False).round(5).to_dict()
     res["item_focus"] = next(iter(res["item_effect"]))
     res["player_effect"] = tr.groupby("code")["delta_runs"].max().sort_values(ascending=False).round(5).to_dict()
     res["player_top3"] = list(res["player_effect"])[:3]
 
-    # 투수: 9이닝 기대 실점과 문항 +1의 효과
+    # 투수마다 리그 평균 타선 상대 9이닝 기대 실점을 계산하고 선발 순서를 정한다.
     pit, PP = base["pitcher"], base["pitcher_P"]
     ra = np.array([sim.runs_allowed(ctx.engine, PP[i], ctx.tables, n_games=G // 2, seed=seed)[0] for i in range(len(PP))])
     sp_share = pit[[f"prob_{k}" for k in range(3)]].sum(1).to_numpy()
@@ -200,7 +194,7 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
             row[it] = min(5.0, row[it].iloc[0] + 1)
             pvar.append(row)
     pv = players(pd.concat(pvar, ignore_index=True), ctx)
-    # 투수 문항 효과도 득점 가치로 계산한다. 기준은 그 투수의 원래 분포이고, 타석 수는 9이닝 동안 상대하는 타자 수다.
+    # 투수 문항 1점의 효과도 그 투수 기준 득점 가치로 계산한다.
     PP8 = eng.adjust(PP)
     lws = {c: eng.linear_weights(PP8[i], ctx.tables["lg_sb_att"], ctx.tables["lg_sb_succ"]) for i, c in enumerate(pit["code"])}
     pidx = {c: i for i, c in enumerate(pit["code"])}
@@ -213,7 +207,7 @@ def evaluate(survey, ctx, G=20000, seed=SEED, full=True, mc_check=0):
     res["training_pitchers"] = pd.DataFrame(prow).sort_values("delta_RA9").reset_index(drop=True)
     res["pitcher_focus"] = res["training_pitchers"].groupby("item")["delta_RA9"].mean().idxmin()
 
-    # 갈래 1의 팀 유형: 타자 전원과 투수 전원의 유형 확률 평균을 팀 유형 지도에 놓는다.
+    # 타자, 투수 전원의 유형 확률 평균을 갈래 1의 팀 유형 지도에 놓는다.
     if ctx.team_map is not None:
         hk, pk = ctx.tables["H"].shape[0], ctx.tables["P"].shape[0]
         prof = np.concatenate([hit[[f"prob_{k}" for k in range(hk)]].mean().to_numpy(), pit[[f"prob_{k}" for k in range(pk)]].mean().to_numpy()])
@@ -236,6 +230,7 @@ def perturb(survey, rng):
 
 
 def _rep(survey, i, G, level):
+    """잡음 설문 하나로 결론을 다시 낸다(병렬 작업 단위)."""
     import torch
     torch.set_num_threads(1)
     ctx = Context(level)
@@ -247,7 +242,7 @@ def _rep(survey, i, G, level):
 
 
 def retention(base, reps):
-    """기본 결론이 잡음 설문에서도 유지되는 비율."""
+    """기본 결론이 잡음 설문에서도 같게 나오는 비율을 결론마다 잰다."""
     n = len(reps)
     top3 = set(base["top3_training"])
     lineup = base["lineup"]
@@ -272,7 +267,7 @@ def retention(base, reps):
     out["power_minus_standard_mean"], out["power_minus_standard_sd"] = float(np.mean(pw)), float(np.std(pw))
     if base.get("team_type") is not None:
         out["team_type_same"] = float(np.mean([r["team_type"] == base["team_type"] for r in reps]))
-    # 강공과 작전 야구의 득점 차이가 잡음 속에서 어느 쪽으로 나오는지
+    # 작전 성향별로 가장 높게 나온 비율을 센다.
     out["strategy_win_share"] = {s: float(np.mean([r["best_strategy"] == s for r in reps])) for s in sim.STRATEGIES}
     tr = pd.Series([t for r in reps for t in r["top3"]]).value_counts() / n
     out["most_frequent_top3"] = tr.head(6).round(3).to_dict()
@@ -280,6 +275,7 @@ def retention(base, reps):
 
 
 def save(base, pro, ret, survey_path, cfg):
+    """결론과 유지율을 표, 요약 json, 한 장짜리 요약으로 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     hit, P7, order = base["hitters"], base["hitter_P"], base["order_idx"]
     hk = len([c for c in hit.columns if c.startswith("prob_")])
@@ -315,7 +311,7 @@ def save(base, pro, ret, survey_path, cfg):
 
 
 def direction_md(s, lu, tr, pt):
-    """종합 방향 한 장. 저장된 summary.json과 표만으로 만든다. 예시 설문이면 예시임을 밝힌다."""
+    """저장된 요약과 표로 종합 방향 한 장을 만든다(예시 설문이면 예시임을 밝힌다)."""
     ret = s["retention"]
     ok = lambda v: "방향으로 제시" if v >= 0.8 else "참고"
     ex = "example" in s["survey"]
@@ -367,6 +363,7 @@ def report():
 
 
 def main():
+    """학교 수준과 프로 수준의 기본 결론, 잡음 설문의 유지율을 계산해 저장한다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")

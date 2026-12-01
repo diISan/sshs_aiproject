@@ -1,15 +1,8 @@
-"""경기 시뮬레이터: 타자 9명의 타석 결과 확률로 경기를 여러 번 반복해 기대 득점을 구한다.
-
-진루 규칙은 KBO 플레이별 기록(2023~2026)에서 센 상태 전이표다. 아웃 수와 주자 상황마다, 타석 결과(삼진, 볼넷·사구, 단타 등)가
-나왔을 때 다음 주자 상황, 늘어난 아웃, 들어온 점수가 어떤 비율로 나왔는지를 그대로 쓴다. 그래서 단타 때 2루 주자가 홈에 들어오는 비율,
-땅볼 병살, 희생플라이가 프로 기록의 빈도로 들어간다. 도루와 희생번트는 작전 성향에 따라 따로 다룬다.
-
-학교 야구부는 기록지가 없으므로 전체 수준(볼넷·삼진·홈런·실책 빈도)을 가정값으로 맞추고 선수 사이의 상대 차이는 유지한다.
-가정값은 LEVELS에 있고, 결론이 이 가정에 얼마나 흔들리는지는 프로 수준과 함께 돌려 비교한다(scripts/sim/scenarios.py).
+"""경기 시뮬레이터: 타자 9명의 타석 결과 확률과 KBO 플레이 기록에서 센 진루 규칙(상태 전이표)으로 경기를 수만 번 반복해 기대 득점을 구한다.
 
 사용법 (저장소 루트에서)
   python scripts/sim/simulator.py rules      # 상태 전이표를 만들어 data/processed/sim/에 저장
-  python scripts/sim/simulator.py validate   # KBO 리그·팀 득점 재현 검증, results/simulator/에 저장
+  python scripts/sim/simulator.py validate   # KBO 리그, 팀 득점 재현 검증, results/simulator/에 저장
 """
 import argparse
 import json
@@ -25,7 +18,7 @@ SIMDIR = ROOT / "data/processed/sim"
 OUT = ROOT / "results/simulator"
 SEED = 0
 
-# 타석 결과 범주. 0~7은 선수 분포의 범주이고, 8(희생번트 성공)과 9(야수선택)는 번트 작전에서만 쓰는 전이 범주다.
+# 타석 결과 범주이며, 8(희생번트 성공)과 9(야수선택)는 번트 작전에서만 쓰는 전이 범주다.
 CLASSES = ["K", "BB_HBP", "1B", "2B", "3B", "HR", "OIP", "ROE", "BUNT", "FC"]
 N_PA = 8
 EVENT_CLASS = {"strikeout": "K", "walk": "BB_HBP", "hit_by_pitch": "BB_HBP", "catcher_interference": "BB_HBP",
@@ -37,23 +30,23 @@ BASE_CODE = {s: sum(1 << i for i, ch in enumerate(s) if ch != "_") for s in BASE
 CODE_BASE = {v: k for k, v in BASE_CODE.items()}
 MIN_CELL = 15
 
-# 수준 가정. pro는 KBO 유형 분포를 그대로 쓴다. school은 기록지가 없어 정한 가정값이다(docs/simulator.md 2절).
-# 범주 배수는 인플레이 아웃에서 덜어 내거나 채워 합을 1로 맞춘다. roe는 인플레이 아웃 중 실책 출루의 비율이다.
+# 수준 가정이며, school은 기록지가 없어 정한 가정값(범주 배수, 실책 출루 비율, 도루, 번트 성공률)이다.
 LEVELS = {
     "pro": {"mult": {}, "roe": None, "sb_att": 1.0, "sb_succ": 0.0, "bunt_succ": 0.75},
     "school": {"mult": {"BB_HBP": 1.5, "K": 1.1, "2B": 0.9, "3B": 1.5, "HR": 0.35}, "roe": 0.10,
                "sb_att": 1.5, "sb_succ": 0.05, "bunt_succ": 0.65},
 }
-# 작전 성향. small은 주자 1루(또는 1·2루), 무사에서 출루 기대가 낮은 타자에게 희생번트를 대고 도루를 두 배로 시도한다.
+# 작전 성향이며, small은 무사 주자 1루(또는 1, 2루)에서 약한 타자가 희생번트를 대고 도루를 두 배로 시도한다.
 STRATEGIES = {"power": {"steal": 0.5, "bunt": False}, "standard": {"steal": 1.0, "bunt": False}, "small": {"steal": 2.0, "bunt": True}}
 
 
 def events():
+    """KBO 플레이 기록 2023~2026의 타석 이벤트 표를 읽는다."""
     return pd.concat([pd.read_csv(PBP / f"kbo_events_{y}.csv", low_memory=False) for y in range(2023, 2027)], ignore_index=True)
 
 
 def build_rules(ev=None):
-    """(범주, 주자, 아웃)마다 (다음 주자, 늘어난 아웃, 득점)의 분포. 표본이 적은 칸은 같은 주자 상황의 아웃 전체 분포로 메운다."""
+    """(범주, 주자, 아웃)마다 (다음 주자, 늘어난 아웃, 득점)의 분포를 센다(표본이 15개 미만인 칸은 같은 주자 상황의 아웃 전체 분포로 메운다)."""
     ev = events() if ev is None else ev
     ev = ev[(ev["is_pa"] == 1) & ev["events"].isin(EVENT_CLASS)].copy()
     ev["cls"] = ev["events"].map(EVENT_CLASS)
@@ -90,7 +83,7 @@ def build_rules(ev=None):
 
 
 def fallback(outcomes, cls, s, o):
-    """기록에 한 번도 없는 칸. 강제 진루만 하는 단순 규칙으로 채운다."""
+    """기록에 한 번도 없는 칸을 강제 진루만 하는 단순 규칙으로 채운다."""
     n_on = bin(s).count("1")
     if cls in ("K", "OIP", "BUNT", "FC"):
         tgt = (s if cls != "BUNT" else min(7, (s << 1) & 7), 1, 0)
@@ -108,6 +101,7 @@ def fallback(outcomes, cls, s, o):
 
 
 def save_rules(rules):
+    """전이표를 계산용 npz와 읽기용 csv로 저장한다."""
     SIMDIR.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(SIMDIR / "transition_rules.npz", P=rules["P"], N=rules["N"], outcomes=rules["outcomes"])
     rows = []
@@ -122,6 +116,7 @@ def save_rules(rules):
 
 
 def load_rules():
+    """저장해 둔 전이표를 읽는다."""
     z = np.load(SIMDIR / "transition_rules.npz")
     return {"P": z["P"], "N": z["N"], "outcomes": z["outcomes"]}
 
@@ -130,6 +125,7 @@ class Engine:
     """상태 전이표를 누적 확률로 바꿔 두고, 경기 G개를 배열로 한꺼번에 진행한다."""
 
     def __init__(self, rules=None, level="school"):
+        """전이표와 수준 가정을 받아 누적 확률표를 준비한다."""
         rules = rules or load_rules()
         self.P = rules["P"]
         self.cdf = np.cumsum(rules["P"], -1).reshape(len(CLASSES) * 24, -1)
@@ -140,7 +136,7 @@ class Engine:
         self.cfg = LEVELS[level]
 
     def adjust(self, P):
-        """수준 가정을 적용한다. 입력 P는 타자(또는 투수 상대 타석) × [K, BB_HBP, 1B, 2B, 3B, HR, OIP] 확률이고, 출력은 실책 출루를 나눈 8범주다."""
+        """7범주 확률에 수준 가정을 적용하고 인플레이 아웃에서 실책 출루를 나눠 8범주로 만든다."""
         P = np.array(P, dtype=float)
         for c, f in self.cfg["mult"].items():
             P[:, CLASSES.index(c)] *= f
@@ -150,11 +146,7 @@ class Engine:
         return np.column_stack([P[:, :6], P[:, 6] * (1 - roe), P[:, 6] * roe])
 
     def linear_weights(self, p8, att=0.0, succ=0.7, strategy="standard"):
-        """평균 타자 p8(8범주)을 기준으로 상태별 기대 득점(RE24)과 범주별 득점 가치를 전이표에서 정확히 계산한다.
-
-        훈련 효과처럼 작은 변화의 순위는 몬테카를로 잡음에 흔들리므로, 한 선수의 분포 변화 Δp의 효과를
-        타석 수 × Σ Δp × 득점 가치로 계산하는 데 쓴다(몬테카를로와의 일치는 scenarios.py가 확인한다).
-        """
+        """평균 타자 기준 상태별 기대 득점(RE24)과 결과별 득점 가치를 전이표에서 정확히 계산한다(작은 변화의 효과는 몬테카를로 잡음에 묻혀서 이 값으로 계산한다)."""
         P = self.P[:N_PA]
         RE = np.zeros((8, 4))
         for _ in range(500):
@@ -165,7 +157,7 @@ class Engine:
                 break
             RE[:, :3] = new
         RV = (E - RE[None, :, :3])
-        # 이닝 시작(주자 없음, 무사)부터 타석이 시작되는 상태의 방문 횟수
+        # 이닝 시작부터 각 상태에서 타석이 시작되는 평균 횟수를 흐름으로 센다.
         visit = np.zeros((8, 3))
         mass = np.zeros((8, 3))
         mass[0, 0] = 1.0
@@ -183,7 +175,7 @@ class Engine:
                 break
         pi = visit / visit.sum()
         rv = np.einsum("so,cso->c", pi, RV)
-        # 도루 가치: 2루가 빈 1루 주자, 2아웃 전. 1루에 나간 직후의 상태 분포로 기회 비율을 잰다.
+        # 도루 가치와 기회 비율은 2루가 빈 1루 주자, 2아웃 전 상태에서 잰다.
         st = STRATEGIES[strategy]
         sc = np.clip(succ + self.cfg["sb_succ"], 0, 0.95)
         steal_states = [(s_, o_) for s_ in (1, 5) for o_ in (0, 1)]
@@ -200,14 +192,14 @@ class Engine:
                 "att_mult": self.cfg["sb_att"] * st["steal"], "succ": sc}
 
     def delta_runs(self, lw, p8_old, p8_new, att_old, att_new, succ, pa):
-        """한 선수의 분포가 바뀔 때 9이닝 기대 득점 변화의 선형 근사. pa는 그 선수의 경기당 타석 수."""
+        """한 선수의 분포가 바뀔 때 9이닝 기대 득점 변화를 타석 수 × 득점 가치로 근사한다."""
         d = (p8_new - p8_old) @ lw["rv"]
         sv = lw["steal_value"](np.clip(succ + self.cfg["sb_succ"], 0, 0.95))
         steal = ((p8_new * np.clip(att_new * lw["att_mult"], 0, 0.9)) - (p8_old * np.clip(att_old * lw["att_mult"], 0, 0.9))) @ lw["q_steal"] * sv
         return pa * (d + steal)
 
     def play(self, P8, steal_att, steal_succ, n_games, rng, innings=9, strategy="standard", bunt_ok=None):
-        """타순 9명(P8: 9 × 8범주)으로 n_games 경기를 진행해 경기별 득점을 돌려준다."""
+        """타순 9명으로 n_games 경기를 배열로 한꺼번에 진행해 경기별 득점을 돌려준다(경기를 하나씩 돌리는 것보다 수백 배 빠르다)."""
         st = STRATEGIES[strategy]
         att = np.clip(np.asarray(steal_att) * self.cfg["sb_att"] * st["steal"], 0, 0.9)
         succ = np.clip(np.asarray(steal_succ) + self.cfg["sb_succ"], 0, 0.95)
@@ -225,7 +217,7 @@ class Engine:
         idx = np.arange(G)
         while idx.size:
             b, o, sl = base[idx], outs[idx], slot[idx]
-            # 도루: 새로 1루에 나간 주자가 2루가 비었을 때 다음 타석 전에 한 번 시도한다.
+            # 새로 1루에 나간 주자는 2루가 비었으면 다음 타석 전에 한 번 도루를 시도한다.
             can = fresh[idx] & (b & 1 == 1) & (b & 2 == 0) & (o < 2)
             if can.any():
                 runner = r1[idx]
@@ -235,12 +227,12 @@ class Engine:
                 o = o + (go & ~ok)
                 r1[idx[go]] = -1
             fresh[idx] = False
-            # 이번 타석의 결과 범주. 번트 작전이면 무사 주자 1루(또는 1·2루)에서 정해 둔 타자가 희생번트를 댄다.
+            # 이번 타석의 결과 범주를 뽑고, 번트 작전이면 정해 둔 타자가 희생번트를 댄다.
             cls = (cdfP[sl] < rng.random(idx.size)[:, None]).sum(1)
             bunt = bunt_ok[sl] & (o == 0) & ((b == 1) | (b == 3))
             if bunt.any():
                 cls = np.where(bunt, np.where(rng.random(idx.size) < self.cfg["bunt_succ"], 8, 9), cls)
-            # 상태 전이: 주자·아웃 상태에서 KBO 기록의 빈도로 다음 상태와 득점을 뽑는다.
+            # 주자, 아웃 상태와 결과 범주로 KBO 기록의 빈도대로 다음 상태와 득점을 뽑는다.
             live = o < 3
             key = cls * 24 + b * 3 + np.minimum(o, 2)
             m = (self.cdf[key] < rng.random(idx.size)[:, None]).sum(1)
@@ -265,14 +257,14 @@ ROE_PRO = None
 
 
 def set_roe_pro():
-    """프로 수준의 실책 출루 비율(KBO 인플레이 아웃 중 실책 출루). 전이표와 함께 저장해 둔 값을 읽는다."""
+    """전이표와 함께 저장해 둔 프로 수준 실책 출루 비율을 읽는다."""
     global ROE_PRO
     meta = json.loads((SIMDIR / "rules_meta.json").read_text(encoding="utf-8"))
     ROE_PRO = meta["roe_share_pro"]
 
 
 def type_tables(league="KBO"):
-    """모델 A의 유형별 결과 분포. 타자는 7범주와 도루, 투수는 2·3루타를 KBO 타자 비율로 나눠 7범주로 맞춘다."""
+    """모델 A의 유형별 결과 분포를 7범주로 맞춰 읽는다(투수의 2, 3루타는 KBO 타자 비율로 나눈다)."""
     h = pd.read_csv(MODEL / "hitter_type_outcomes.csv").query("league == @league").sort_values("type")
     p = pd.read_csv(MODEL / "pitcher_type_outcomes.csv").query("league == @league").sort_values("type")
     H = h[["K", "BB_HBP", "1B", "2B", "3B", "HR", "out_in_play"]].to_numpy()
@@ -283,33 +275,33 @@ def type_tables(league="KBO"):
 
 
 def player_inputs(probs, tables):
-    """유형 확률(선수 × 유형)로 가중한 타석 결과 분포와 도루 시도율·성공률."""
+    """유형 확률로 가중한 타석 결과 분포와 도루 시도율, 성공률을 낸다."""
     probs = np.asarray(probs)
     return probs @ tables["H"], probs @ tables["H_sb_att"], probs @ tables["H_sb_succ"]
 
 
 def expected_runs(engine, P7, att, succ, n_games=20000, seed=SEED, strategy="standard", bunt_ok=None, innings=9):
+    """타순의 9이닝 기대 득점과 표준오차를 낸다."""
     rng = np.random.default_rng(seed)
     runs = engine.play(engine.adjust(P7), att, succ, n_games, rng, innings=innings, strategy=strategy, bunt_ok=bunt_ok)
     return runs.mean(), runs.std(ddof=1) / np.sqrt(n_games), runs
 
 
 def runs_allowed(engine, p7, tables, n_games=20000, seed=SEED, innings=9):
-    """투수 한 명이 리그 평균 타선을 상대로 9이닝을 던질 때의 기대 실점. 모든 타석이 그 투수의 유형 분포를 따른다."""
+    """투수 한 명이 리그 평균 타선을 상대로 9이닝을 던질 때의 기대 실점을 낸다."""
     rng = np.random.default_rng(seed)
     P8 = engine.adjust(np.repeat(np.asarray(p7)[None], 9, 0))
     runs = engine.play(P8, np.full(9, tables["lg_sb_att"]), np.full(9, tables["lg_sb_succ"]), n_games, rng, innings=innings)
     return runs.mean(), runs.std(ddof=1) / np.sqrt(n_games)
 
 
-# 문항 보정: 유형은 타격 스타일을 담고 수준(얼마나 잘 치는지)은 덜 담는다. 유형 확률로 가중한 분포에서 남는 차이를
-# 설문 문항 백분위로 설명하는 선형 보정을 프로 선수로 학습한다. 보정 대상은 7범주 비율과 도루 시도율이다.
+# 문항 보정은 유형이 담지 못한 수준 차이를 설문 문항 백분위로 설명하는 선형 보정이다(유형만으로는 팀 득점을 구별하지 못해 더했다).
 ITEMS = ["s_contact", "s_eye", "s_power", "s_hit", "s_speed"]
 TARGETS = ["K", "BB_HBP", "1B", "2B", "3B", "HR", "SB_att"]
 
 
 def hitter_rates():
-    """모델 A 최종 유형 표의 선수-시즌마다 실제 결과 비율(원 카운트)과 도루 시도율을 붙인다."""
+    """모델 A 유형 표의 선수-시즌마다 실제 결과 비율과 도루 시도율을 붙인다."""
     types = pd.read_csv(MODEL / "hitter_types.csv", dtype={"player_id": str, "type_path": str})
     hs = pd.read_csv(ROOT / "data/processed/features/hitter_season.csv", dtype={"player_id": str}, low_memory=False)
     cols = ["n_so", "n_ubb", "n_ibb", "n_hbp", "n_single", "n_double", "n_triple", "n_hr", "sb", "cs"]
@@ -322,7 +314,7 @@ def hitter_rates():
 
 
 def fit_item_correction(df, rates, mask):
-    """잔차(실제 비율 − 유형 가중 분포)를 (문항 백분위 − 0.5)에 타석 가중 최소제곱으로 회귀한다. 리그별 유형 분포를 쓴다."""
+    """실제 비율에서 유형 가중 분포를 뺀 잔차를 문항 백분위에 타석 가중 최소제곱으로 회귀한다."""
     K = df["type"].nunique()
     probs = df[[f"prob_{k}" for k in range(K)]].to_numpy()
     base = np.zeros((len(df), len(TARGETS)))
@@ -350,7 +342,7 @@ def fit_item_correction(df, rates, mask):
 
 
 def apply_items(P7, att, items, B):
-    """유형 가중 분포에 문항 보정을 더한다. items는 선수 × 5문항 백분위(설문 점수 s는 (s − 0.5)/5로 바꿔 넣는다)."""
+    """유형 가중 분포에 문항 보정을 더하고 합이 1이 되게 맞춘다."""
     adj = (np.asarray(items) - 0.5) @ B
     P = np.array(P7, dtype=float)
     P[:, :6] = np.clip(P[:, :6] + adj[:, :6], 0.002, None)
@@ -364,6 +356,7 @@ P_TARGETS = ["K", "BB_HBP", "1B", "2B_3B", "HR"]
 
 
 def pitcher_rates():
+    """모델 A 투수 유형 표에 실제 상대 타석 결과 비율을 붙인다."""
     types = pd.read_csv(MODEL / "pitcher_types.csv", dtype={"player_id": str, "type_path": str})
     ps = pd.read_csv(ROOT / "data/processed/features/pitcher_season.csv", dtype={"player_id": str}, low_memory=False)
     cols = ["n_so", "n_ubb", "n_ibb", "n_hbp", "n_single", "double", "triple", "n_hr"]
@@ -374,7 +367,7 @@ def pitcher_rates():
 
 
 def fit_pitcher_correction(df, rates, mask):
-    """투수판 문항 보정. 유형 가중 분포(상대 타석 결과)에서 남는 차이를 구위·제구·체력 문항 백분위로 회귀한다."""
+    """투수의 유형 가중 분포에서 남는 차이를 구위, 제구, 체력 문항 백분위로 회귀한다."""
     K = df["type"].nunique()
     probs = df[[f"prob_{k}" for k in range(K)]].to_numpy()
     base = np.zeros((len(df), len(P_TARGETS)))
@@ -402,7 +395,7 @@ def fit_pitcher_correction(df, rates, mask):
 
 
 def apply_pitcher_items(p7, items, B, tri):
-    """투수 상대 타석 분포(7범주)에 문항 보정을 더한다. 2·3루타 보정은 KBO 타자의 3루타 비율로 나눈다."""
+    """투수 상대 타석 분포에 문항 보정을 더한다."""
     adj = (np.asarray(items) - 0.5) @ B
     P = np.array(p7, dtype=float)
     P[:, [0, 1, 2, 5]] += adj[:, [0, 1, 2, 4]]
@@ -414,17 +407,18 @@ def apply_pitcher_items(p7, items, B, tri):
 
 
 def score_to_pct(scores):
-    """설문 점수(1~5, 평가자 평균)를 백분위로 바꾼다. 5등분의 가운데로 보낸다(3점 = 0.5)."""
+    """설문 점수(1~5)를 5등분 구간의 가운데 백분위로 바꾼다(3점 = 0.5)."""
     return (np.asarray(scores, dtype=float) - 0.5) / 5
 
 
 def load_item_correction():
+    """저장해 둔 타자, 투수 문항 보정 계수를 읽는다."""
     z = json.loads((SIMDIR / "item_correction.json").read_text(encoding="utf-8"))
     return np.array(z["B"]), np.array(z["pitcher"]["B"])
 
 
-# 검증: 프로 수준으로 KBO 리그 평균 타선과 팀 타선의 득점을 재현하는지 본다. 실제 득점은 플레이별 기록의 9이닝당 득점이다.
 def season_rates(df):
+    """선수(또는 여러 선수 합)의 기록을 7범주 비율과 도루 시도율, 성공률로 바꾼다."""
     s = df[["PA", "n_so", "n_ubb", "n_ibb", "n_hbp", "n_single", "n_double", "n_triple", "n_hr", "sb", "cs"]].sum() if df.ndim == 2 else df
     P = np.array([s["n_so"], s["n_ubb"] + s["n_ibb"] + s["n_hbp"], s["n_single"], s["n_double"], s["n_triple"], s["n_hr"]]) / s["PA"]
     on1 = s["n_single"] + s["n_ubb"] + s["n_ibb"] + s["n_hbp"]
@@ -432,6 +426,7 @@ def season_rates(df):
 
 
 def actual_runs_per9():
+    """플레이 기록에서 리그와 팀-시즌의 9이닝당 실제 득점을 센다."""
     ev = events()
     ev["season"] = ev["game_date"].str[:4].astype(int)
     ev["team"] = np.where(ev["bat_home"] == 1, ev["home_team"], ev["away_team"])
@@ -442,6 +437,7 @@ def actual_runs_per9():
 
 
 def validate(n_games=20000):
+    """프로 수준으로 KBO 리그와 팀 득점 재현을 검증하고, 선수 분포 방식을 정해 문항 보정 계수를 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
     eng = Engine(level="pro")
     df, rates = hitter_rates()
@@ -458,7 +454,7 @@ def validate(n_games=20000):
     lg = pd.DataFrame(lg_rows)
     lg.to_csv(OUT / "validate_league.csv", index=False)
 
-    # 팀-시즌: 타석이 많은 9명을 세 방식으로 넣는다. 실제 비율, 유형 확률 가중 분포, 유형 가중 + 문항 보정. 타순은 출루율 순.
+    # 팀-시즌마다 타석이 많은 9명을 실제 비율, 유형 가중 분포, 유형 가중과 문항 보정의 세 방식으로 넣어 비교한다.
     tables = type_tables("KBO")
     K = tables["H"].shape[0]
     pc = [f"prob_{k}" for k in range(K)]
@@ -491,7 +487,7 @@ def validate(n_games=20000):
     for c in ["sim_actual_rates", "sim_type_mix", "sim_type_items"]:
         summ[f"team_corr_{c}"] = tm[[c, "actual_R_per_9"]].corr().iloc[0, 1]
         summ[f"team_bias_{c}"] = (tm[c] - tm["actual_R_per_9"]).mean()
-    # 선수 결과 분포에 쓸 방식은 실행 전에 정한 규칙으로 고른다: 팀 득점 상관이 0.1 이상 높으면 문항 보정, 아니면 유형 가중만.
+    # 선수 분포 방식은 실행 전에 정한 규칙(팀 득점 상관이 0.1 이상 높으면 문항 보정)으로 고른다.
     summ["player_mode"] = "type_items" if summ["team_corr_sim_type_items"] - summ["team_corr_sim_type_mix"] >= 0.1 else "type_mix"
     (OUT / "validate_summary.json").write_text(json.dumps(summ, indent=1, ensure_ascii=False), encoding="utf-8")
     # 배포용 보정 계수는 모든 시즌으로 다시 학습한다.
@@ -512,6 +508,7 @@ def validate(n_games=20000):
 
 
 def main():
+    """rules는 전이표를 만들고, validate는 검증과 보정 계수를 만든다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("rules")

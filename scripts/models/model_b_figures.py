@@ -1,4 +1,4 @@
-"""모델 B 결과 그림. results/model_b/의 표를 읽어 results/model_b/figures/에 그린다. 03번 노트북도 이 함수들을 쓴다.
+"""results/model_b/의 표를 읽어 모델 B 그림(모델 비교, 문항 묶음, 타석 결과 설명력, 보정 곡선)을 그린다(03번 노트북도 이 함수를 쓴다).
 
 사용법 (저장소 루트에서)
   python scripts/models/model_b_figures.py
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "results/model_b"
 FIG = RES / "figures"
 NOISE_ORDER = ["none", "low", "mid", "high", "lenient"]
-# 범주 색은 고정 순서로 준다(dataviz 기본 팔레트 앞쪽).
+# 그림마다 같은 모델과 문항 묶음이 같은 색이 되도록 범주 색을 고정한다.
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
 MODEL_COLOR = dict(zip(["centroid", "logit", "mlp_clean", "mlp_hard", "mlp_soft"], COLORS))
 SET_COLOR = {"H5": COLORS[0], "H6": COLORS[1], "H7": COLORS[2], "P3": COLORS[0], "P4": COLORS[1]}
@@ -25,6 +25,7 @@ GROUP_SETS = {"hitter": ["H5", "H6", "H7"], "pitcher": ["P3", "P4"]}
 
 
 def load():
+    """평가 요약, 원자료, 기준값, 실행 요약을 읽는다."""
     summ = pd.read_csv(RES / "eval_summary.csv")
     raw = pd.read_csv(RES / "eval_raw.csv")
     refs = pd.read_csv(RES / "references.csv")
@@ -33,12 +34,13 @@ def load():
 
 
 def _style(ax):
+    """격자와 테두리를 맞춘다."""
     ax.grid(alpha=0.25, lw=0.6)
     ax.spines[["top", "right"]].set_visible(False)
 
 
 def plot_models(summ):
-    """평가자 3명에서 잡음 수준별 모델 비교(기본 문항 묶음). 정확도와 로그 손실."""
+    """평가자 3명, 기본 문항 묶음에서 잡음 수준별 모델의 정확도와 로그 손실을 그린다."""
     fig, axes = plt.subplots(2, 2, figsize=(12, 7), sharex=True)
     for col, (g, it) in enumerate([("hitter", "H5"), ("pitcher", "P3")]):
         s = summ[(summ["group"] == g) & (summ["items"] == it) & (summ["raters"] == 3) & (summ["league"] == "all")]
@@ -61,7 +63,7 @@ def plot_models(summ):
 
 
 def plot_items(summ, meta):
-    """문항 묶음별 정확도. 선택된 모델, 평가자 1·3·5명, 잡음 수준별."""
+    """선택된 모델의 문항 묶음별 정확도를 평가자 수와 잡음 수준에 따라 그린다."""
     fig, axes = plt.subplots(2, 3, figsize=(14, 7), sharey="row")
     for row, g in enumerate(["hitter", "pitcher"]):
         for col, n in enumerate([1, 3, 5]):
@@ -87,7 +89,7 @@ def plot_items(summ, meta):
 
 
 def plot_outcomes(summ, refs, meta):
-    """타석 결과 설명력(outcome R²). 유형을 모를 때·알 때·모델 A 확률을 알 때와 비교한다. 평가자 3명."""
+    """설문 확률로 가중한 타석 결과 설명력을 유형을 모를 때, 알 때, 모델 A 확률을 쓸 때와 비교해 그린다."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
     for ax, g in zip(axes, ["hitter", "pitcher"]):
         r = refs[(refs["group"] == g) & (refs["league"] == "all")].set_index("reference")["outcome_R2"]
@@ -108,7 +110,7 @@ def plot_outcomes(summ, refs, meta):
 
 
 def plot_calibration_confusion(meta):
-    """선택된 모델의 보정 곡선과 혼동 행렬. 평가자 3명, mid 잡음, 기본 문항과 확장 문항."""
+    """평가자 3명, mid 잡음에서 선택된 모델의 보정 곡선과 혼동 행렬을 그린다."""
     import model_b as mb
     fig, axes = plt.subplots(2, 3, figsize=(15, 9))
     rng = np.random.default_rng(1)
@@ -151,6 +153,7 @@ def plot_calibration_confusion(meta):
 
 
 def main():
+    """네 그림을 저장한다."""
     FIG.mkdir(parents=True, exist_ok=True)
     summ, raw, refs, meta = load()
     for name, fig in [("models", plot_models(summ)), ("item_sets", plot_items(summ, meta)),

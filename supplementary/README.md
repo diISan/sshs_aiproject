@@ -12,7 +12,6 @@ python scripts/make_supplementary_zip.py
 | --- | --- | --- | --- |
 | `deepaa/` | `claude/friendly-hawking-jtfron` (`852af03`, 11/26) | Deep Archetypal Analysis(Keller et al., 2019) 선수 유형 모델. 코드, k별 지표, 원형 프로필, 그림, 학습된 모델, 선수-시즌별 원형 가중치 | 수업 밖 모델과의 비교. 보고서의 "모델 수정 과정·다양한 시도" 근거 |
 | `ae_k_sweep/` | `claude/exciting-faraday-1rkaqn` (`2e83c97`, 11/26) | 6개 피처 기준선 오토인코더 잠재공간을 k = 2~7로 칠한 그림, 귀무 데이터 잠재공간, 유형 갈라짐 흐름 그림 | 기준선이 k=2를 고른 이유(귀무 대비 실루엣)를 그림으로 설명 |
-| `demo_brief/` | `claude/zen-shannon-8egeuh` (`850fa6c`, 11/30) | 발표 데모 화면 기획(`PRODUCT.md`). 청중, 3분 흐름, 보여 줄 것과 보여 주면 안 되는 것 | 데모 영상 제작 때 참고 |
 
 ## deepaa/
 
@@ -24,8 +23,3 @@ python scripts/make_supplementary_zip.py
 
 - 실행: `python scripts/model_a/visualize_ae_k.py`. 설명은 `ae_k_sweep/results/baseline_6features/ae_k_sweep/README.md`.
 - 해석용 그림이며 유형 선택에는 쓰지 않았다. 타자 2차원 오토인코더 공간은 귀무 데이터도 같은 모양으로 몰려 실루엣이 더 높다는 점을 보여 준다.
-
-## demo_brief/
-
-- impeccable 디자인 스킬이 읽는 제품 설명 파일이다. 루트에 두면 스킬이 데모 화면을 만들 때 이 내용을 따른다.
-- 11/30에 쓴 것이라 "아직 없는 것"에 적힌 설문 연결 모델 결과, 시뮬레이터, 타순·훈련 우선순위·순위 유지율은 이제 있다(`results/model_b/`, `results/scenarios/`). 데모를 만들 때 이 절을 고쳐 쓴다.

@@ -1,10 +1,4 @@
-"""KBO 공식 게임센터 API로 경기 기록을 모으고 Retrosheet 게임로그 꼴의 CSV로 만든다.
-
-수집 방법은 API다. 게임센터 화면이 쓰는 두 JSON 엔드포인트를 그대로 부른다.
-  /ws/Main.asmx/GetKboGameList        날짜별 경기 목록(팀, 구장, 점수, 승패 투수)
-  /ws/Schedule.asmx/GetScoreBoardScroll 경기별 스코어보드(이닝별 점수, R/H/E/B, 경기 시간)
-
-한 줄이 한 경기이며 이닝별 점수는 Retrosheet 라인스코어 문자열(예: 01000000x)로 적는다.
+"""KBO 게임센터 화면이 쓰는 JSON 엔드포인트(경기 목록, 스코어보드)로 경기 기록을 모아 경기당 한 줄의 CSV로 만든다.
 
 사용법
   pip install requests pandas
@@ -34,6 +28,7 @@ session.headers.update(HEADERS)
 
 
 def post(path, data, tries=4):
+    """게임센터 엔드포인트에 요청하고, 일시적인 실패는 잠시 기다렸다 다시 시도한다."""
     for i in range(tries):
         try:
             r = session.post(BASE + path, data=data, timeout=20)
@@ -46,11 +41,13 @@ def post(path, data, tries=4):
 
 
 def games_on(day: str, series: str):
+    """하루의 경기 목록을 받는다."""
     j = post("/ws/Main.asmx/GetKboGameList", {"leId": "1", "srId": series, "date": day})
     return j.get("game") or []
 
 
 def scoreboard(g):
+    """경기 하나의 스코어보드(이닝별 점수, 안타, 실책, 볼넷, 경기 시간)를 받는다."""
     j = post(
         "/ws/Schedule.asmx/GetScoreBoardScroll",
         {"leId": "1", "srId": g["SR_ID"], "seasonId": g["SEASON_ID"], "gameId": g["G_ID"]},
@@ -59,6 +56,7 @@ def scoreboard(g):
 
 
 def table_rows(j, key):
+    """스코어보드 응답 안의 표 문자열을 셀 텍스트 목록으로 꺼낸다."""
     try:
         return [[c["Text"] for c in r["row"]] for r in json.loads(j[key])["rows"]]
     except Exception:
@@ -66,8 +64,7 @@ def table_rows(j, key):
 
 
 def line_string(cells):
-    """['0','1','0',...,'-'] 꼴의 이닝별 점수를 Retrosheet 라인스코어 문자열로 바꾼다.
-    두 자리 득점은 Retrosheet처럼 괄호로 감싸고, 9회말을 치르지 않은 홈팀은 x로 적는다."""
+    """이닝별 점수 셀을 Retrosheet 라인스코어 문자열로 바꾼다(두 자리 득점은 괄호, 9회말을 치르지 않으면 x)."""
     out = []
     for i, c in enumerate(cells):
         c = c.strip()
@@ -80,6 +77,7 @@ def line_string(cells):
 
 
 def to_int(s):
+    """쉼표가 든 숫자 문자열을 정수로 바꾸고, 바꿀 수 없으면 None을 돌려준다."""
     try:
         return int(str(s).replace(",", ""))
     except (TypeError, ValueError):
@@ -87,6 +85,7 @@ def to_int(s):
 
 
 def minutes(hm):
+    """'시:분' 문자열을 분으로 바꾼다."""
     try:
         h, m = str(hm).split(":")
         return int(h) * 60 + int(m)
@@ -95,12 +94,13 @@ def minutes(hm):
 
 
 def build_row(g, sb):
+    """경기 목록 항목과 스코어보드를 합쳐 경기 한 줄을 만든다."""
     row = {
         "g_id": g["G_ID"],
         "date": f"{g['G_DT'][:4]}-{g['G_DT'][4:6]}-{g['G_DT'][6:]}",
         "season": g["SEASON_ID"],
         "series_id": g["SR_ID"],
-        "number": int(g["G_ID"][-1]),  # 0 단일 경기, 1·2 더블헤더 1·2차전
+        "number": int(g["G_ID"][-1]),  # 0 단일 경기, 1, 2 더블헤더 1, 2차전
         "day_of_week": pd.Timestamp(g["G_DT"]).day_name()[:3],
         "away_team": g["AWAY_ID"],
         "home_team": g["HOME_ID"],
@@ -135,6 +135,7 @@ def build_row(g, sb):
 
 
 def fetch(start, end, series, workers):
+    """기간의 모든 날짜에서 경기 목록을 받고, 정상 진행된 경기의 스코어보드를 병렬로 받는다."""
     days = []
     for y in range(start, end + 1):
         d = date(y, 3, 1)
@@ -149,6 +150,7 @@ def fetch(start, end, series, workers):
     played = [g for g in games if str(g.get("CANCEL_SC_ID")) == "0"]
 
     def safe_board(g):
+        """스코어보드 하나를 받되 실패하면 건너뛰어 전체 수집이 멈추지 않게 한다."""
         try:
             sb = scoreboard(g)
         except Exception as e:
@@ -166,7 +168,7 @@ def fetch(start, end, series, workers):
 
 
 def build(raw):
-    """수집한 원본(JSON)을 경기당 한 줄의 표로 바꾼다. 취소된 경기도 status 열로 남긴다."""
+    """수집한 원본 JSON을 경기당 한 줄의 표로 바꾸며, 취소된 경기도 status 열과 함께 남긴다."""
     rows = []
     for g in raw["games"]:
         sb = raw["boards"].get(g["G_ID"])
@@ -182,6 +184,7 @@ def build(raw):
 
 
 def main():
+    """fetch는 원본 JSON을 받고, build는 원본을 게임로그 CSV로 바꾼다."""
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch", help="API에서 원본 JSON을 받는다")
@@ -195,6 +198,7 @@ def main():
     b.add_argument("--out", required=True)
     args = ap.parse_args()
 
+    # fetch는 원본 JSON을 저장하고, build는 정상 진행 경기 수를 시즌별로 보여 주며 CSV를 저장한다.
     if args.cmd == "fetch":
         raw = fetch(args.start, args.end, args.series, args.workers)
         Path(args.raw).parent.mkdir(parents=True, exist_ok=True)
