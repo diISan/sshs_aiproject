@@ -180,6 +180,7 @@ def team_direction():
     top3 = [k.split(":") for k in summ["top3_training"]]
     return {
         "team_type": {"index": int(summ["team_type"]), "prob": summ["team_type_prob"][summ["team_type"]], "keep": ret["team_type_same"],
+                      "profile": tm["school_profile"],
                       "short": tm.get("short_types", [])},
         "lineup": [{"slot": int(r.slot), "code": r.code, "type": r.type_ko} for r in lineup.itertuples()],
         "lineup_runs": summ["lineup_runs_per9"], "keep_starters": ret["starters_same_share"],

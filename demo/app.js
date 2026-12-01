@@ -14,7 +14,7 @@
   // 백분위 차이가 5 미만이면 목표만큼 하는 것으로 본다.
   const SAME_MAX = 0.05;
   // 팀 유형 번호의 해석이며 scripts/sim/team_map.py 결과(docs/simulator.md)에서 옮겼다.
-  const TEAM_TYPE = ["선구, 장타형 타선과 삼진형 선발이 많은 팀", "적극, 단타형 타선과 맞혀 잡는 선발이 많은 팀"];
+  const TEAM_TYPE = ["선구·장타 쪽", "적극·단타 쪽"];
 
   // 자주 쓰는 작은 도구 함수(요소 찾기, HTML 이스케이프, 백분율, 깊은 복사)다.
   const $ = (sel) => document.querySelector(sel);
@@ -137,6 +137,15 @@
     return { set, mean, prob, order, top: order[0][1] };
   }
 
+  // 처음 응답으로 판정한 결과다.
+  function predictOriginal(code) {
+    const saved = state.answers[code];
+    state.answers[code] = original[code];
+    const p = predict(code);
+    state.answers[code] = saved;
+    return p;
+  }
+
   // 같은 유형 후보 중 문항 거리가 가까운 시즌을 선수당 하나씩 골라 상위 몇 개를 돌려준다.
   function candidates(group, type, mean) {
     const pool = D.pool[group];
@@ -188,7 +197,7 @@
   function renderSurvey(pred) {
     const code = state.code[state.group];
     const m = member(code);
-    $("#survey-title").innerHTML = `${code} 설문 <span class="tag-example">예시 응답</span>`;
+    $("#survey-title").innerHTML = `${code} 설문 <span class="tag-example">${edited(code) ? "예시 응답, 고침" : "예시 응답"}</span>`;
     $("#member-role").textContent = `예시 설정: ${m.role}`;
     const items = pred.set.items;
     if (!items.includes(state.cell.item)) state.cell.item = items[0];
@@ -234,11 +243,11 @@
       $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
     } else if (p2 < 0.6 * p1) {
       // 2위가 1위보다 한참 낮으면 두 유형 사이라고 하지 않고, 1위가 가장 크지만 확실하지 않다고 쓴다.
-      $("#type-title").innerHTML = `${code}는 <b>${esc(n1)}</b> 쪽이 가장 크지만(${pct(p1)}%) 확실하지 않다`.replace(`${code}는`, josa(code, "은", "는"));
+      $("#type-title").innerHTML = `${josa(code, "은", "는")} <b>${esc(n1)}</b> 쪽이 <span class="nw">가장 크지만(${pct(p1)}%)</span> 확실하지 않다`;
       $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
     } else {
       const wa = josa(n1, "과", "와").slice(n1.length);
-      $("#type-title").innerHTML = `${josa(code, "은", "는")} <b>${esc(n1)}</b>(${pct(p1)}%)${wa} <b>${esc(n2)}</b>(${pct(p2)}%) 사이에 있다`;
+      $("#type-title").innerHTML = `${josa(code, "은", "는")} <b>${esc(n1)}</b><span class="nw">(${pct(p1)}%)${wa}</span> <b>${esc(n2)}</b><span class="nw">(${pct(p2)}%)</span> 사이에 있다`;
       $("#type-desc").textContent = `${josa(n1, "은", "는")} ${D.types[g][k1].desc}.`;
     }
 
@@ -255,6 +264,14 @@
       body.dataset.group = g;
       body.innerHTML = pred.prob.map((_, k) =>
         `<tr><td class="pname">${esc(typeName(g, k))}</td><td><span class="track"><span class="fill"></span></span></td><td class="pval"></td></tr>`).join("");
+    }
+    // 점수를 고친 부원은 처음 응답의 결과를 확률표 아래에 남겨 무엇에서 바뀌었는지 보이게 한다.
+    const was = $("#was");
+    if (edited(code)) {
+      const op = predictOriginal(code);
+      was.textContent = `처음 응답의 결과: ${typeName(g, op.top)} ${pct(op.prob[op.top])}%`;
+    } else {
+      was.textContent = "";
     }
     [...body.children].forEach((tr, k) => {
       tr.classList.toggle("is-top", k === pred.top);
@@ -400,25 +417,17 @@
       `유지율은 응답을 하나씩 −1, 0, +1점 흔든 설문 ${T.reps}개에서 같은 결론이 나온 비율이다. 80% 이상이면 방향, 낮으면 참고다.`;
 
     const keep3 = T.player_top3.map((r) => pct(r.keep));
-    $("#team-title").textContent = `예시 야구부는 ${TEAM_TYPE[T.team_type.index]}에 가깝고, ${josa(T.item_effect.slice(0, 2).map((r) => r.label).join(", "), "을", "를")} 먼저 훈련한다`;
-    // 부원마다 처음 응답으로 판정한 유형을 세어 팀 결과가 어떤 부원들로 이루어졌는지 보여 준다.
-    $("#team-comp").innerHTML = ["hitter", "pitcher"].map((g) => {
-      const counts = D.types[g].map(() => 0);
-      D.roster.filter((m) => m.group === g).forEach((m) => {
-        const mean = {};
-        Object.keys(original[m.code].self).forEach((i) => { mean[i] = RATERS.reduce((a, [r]) => a + original[m.code][r][i], 0) / 3; });
-        const set = pickSet(g, Object.keys(mean));
-        const pr = softmax(logits(set, set.items.map((i) => mean[i])).map((v) => v / set.temperature));
-        counts[pr.indexOf(Math.max(...pr))] += 1;
-      });
-      const parts = counts.map((n, k) => [n, k]).filter(([n]) => n > 0).map(([n, k]) => `<span>${esc(typeName(g, k))} ${n}</span>`);
-      return `<p><b>${g === "hitter" ? "타자" : "투수"}</b> ${parts.join(", ")}</p>`;
-    }).join("");
+    $("#team-title").textContent = `예시 야구부는 두 프로 팀 유형 중 ${TEAM_TYPE[T.team_type.index]}에 가깝고(${T.team_type.prob.toFixed(2)}), ${T.item_effect[0].label}과 ${josa(T.item_effect[1].label, "을", "를")} 먼저 훈련한다`;
+    // 부원들의 유형 확률을 평균한 비율이 팀 유형 판정의 입력이므로, 그 비율과 판정 이유를 함께 보여 준다.
+    const prof = T.team_type.profile;
+    $("#team-comp").innerHTML = [["hitter", "h", "타자"], ["pitcher", "p", "투수"]].map(([g, key, lab]) =>
+      `<p><b>${lab}</b> ${D.types[g].map((t, k) => `<span>${esc(t.name)} ${pct(prof[key + k])}%</span>`).join(", ")}</p>`).join("");
+    $("#team-why").innerHTML = `<b>팀 유형을 정한 근거</b> 타자 비율만 보면 적극·단타 쪽이지만, 투수 비율(삼진형 에이스가 많고 볼넷 많은 선발이 적음)이 선구·장타 쪽과 닮았다. 부족한 유형은 선구형이다.`;
     const top2 = T.item_effect.slice(0, 2).map((r) => r.label).join(", ");
     const small = T.strategy.find((s) => s.key === "small");
     const base = T.strategy.find((s) => s.key === "standard");
     const rows = [
-      [`팀 유형: ${TEAM_TYPE[T.team_type.index]}`, T.team_type.keep],
+      [`팀 유형: 두 프로 팀 유형 중 ${TEAM_TYPE[T.team_type.index]}`, T.team_type.keep],
       ["선발 타자 9명(추천 타순 표)", T.keep_starters],
       [`${josa(small.label, "은", "는")} 기본보다 득점이 적다`, T.keep_small_worse],
       [`먼저 훈련할 능력은 ${top2}`, T.keep_item_top2],
@@ -464,9 +473,9 @@
   // 결과에서 바뀐 값을 찾기 위해 지금 보이는 값을 모은다.
   function snapshot() {
     const m = new Map();
-    m.set("#type-title", $("#type-title").textContent);
+    m.set("#type-title b", ($("#type-title b") || {}).textContent);
     m.set("#target-main .target-name", ($("#target-main .target-name") || {}).textContent);
-    document.querySelectorAll("#probs tbody tr").forEach((tr, k) => m.set(`#probs tbody tr:nth-child(${k + 1})`, tr.querySelector(".pval").textContent));
+    document.querySelectorAll("#probs tbody tr").forEach((tr, k) => m.set(`#probs tbody tr:nth-child(${k + 1}) .pval`, tr.querySelector(".pval").textContent));
     document.querySelectorAll("#growth td.pc").forEach((td) => m.set(`#growth td[data-k="${td.dataset.k}"]`, td.textContent));
     return m;
   }

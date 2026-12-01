@@ -29,7 +29,7 @@
 
     <div class="person">
       <section class="survey-col" aria-labelledby="survey-title">
-        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" aria-hidden="true"><span>낮음</span><i></i><span>높음</span></p></div>
+        <div class="survey-head"><h2 id="survey-title"></h2><p class="ramp" aria-hidden="true"><span>나쁨</span><i></i><span>좋음</span></p></div>
         <p class="role" id="member-role"></p>
         <table class="grid survey" id="survey">
           <thead>
@@ -55,6 +55,7 @@
           <div class="probs-box">
             <p class="flow" id="flow"></p>
             <table class="probs" id="probs"><tbody></tbody></table>
+            <p class="was" id="was" aria-live="polite"></p>
           </div>
         </div>
 
@@ -74,7 +75,7 @@
           </div>
 
           <div class="growth">
-            <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>낮음</span><i></i><span>높음</span></p></div>
+            <div class="block-head"><h3>발전 방향</h3><p class="ramp" aria-hidden="true"><span>나쁨</span><i></i><span>좋음</span></p></div>
             <p class="growth-summary" id="growth-summary" aria-live="polite"></p>
             <table class="grid growth-table" id="growth">
               <thead><tr><th scope="col">문항</th><th scope="col" class="num">나</th><th scope="col" class="num">목표</th><th scope="col">판단</th></tr></thead>
@@ -112,8 +113,7 @@
           <tbody></tbody>
         </table>
         <p class="block-note" id="lineup-note"></p>
-        <h3 class="sub">부원 유형 구성 <span class="h3-note">타자 12명, 투수 5명</span></h3>
-        <div class="comp" id="team-comp"></div>
+        <p class="team-why" id="team-why"></p>
       </section>
       <section aria-labelledby="strategy-title">
         <h3 id="strategy-title">작전 성향</h3>
@@ -126,6 +126,8 @@
           <thead><tr><th scope="col">순서</th><th scope="col">투수</th><th scope="col">유형</th><th scope="col" class="num">9이닝 실점</th></tr></thead>
           <tbody></tbody>
         </table>
+        <h3 class="sub">부원 유형 비율 <span class="h3-note">타자 12명, 투수 5명의 유형 확률 평균</span></h3>
+        <div class="comp" id="team-comp"></div>
       </section>
     </div>
   </main>

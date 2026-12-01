@@ -25,6 +25,7 @@
   --bar-ink-2: #aeb8c5;
   --bar-example: #f3c969;
   --example-ink: #7a5600;
+  --changed: #fff0b3;
   --page: #ffffff;
   --head: #eef0f3;
   --head-2: #f6f7f9;
@@ -235,7 +236,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
   font-size: 1.05rem;
   padding-right: 0.6rem;
 }
-.survey tr.is-row td:first-child { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.survey tr.is-row td:first-child { color: var(--ink); font-weight: 700; background: var(--head); }
 
 .editor {
   margin-top: 0.7rem;
@@ -312,11 +313,18 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .growth-table tr.is-grow td:last-child { color: var(--ink); }
 
 /* 점수를 고친 뒤 결과에서 달라진 값에 잠깐 테두리를 둘러 무엇이 바뀌었는지 보인다 */
-.is-changed { animation: changed 1.6s var(--ease); }
+.is-changed:not(.pc) { animation: changed 2.4s var(--ease); }
+.is-changed.pc { animation: changed-cell 2.4s var(--ease); }
 @keyframes changed {
-  0%, 35% { outline: 2px solid var(--ink); outline-offset: 1px; }
-  100% { outline: 2px solid transparent; outline-offset: 1px; }
+  0%, 40% { background-color: var(--changed); }
+  100% { background-color: transparent; }
 }
+@keyframes changed-cell {
+  0%, 40% { box-shadow: inset 0 0 0 2px var(--ink-2); }
+  100% { box-shadow: inset 0 0 0 2px transparent; }
+}
+.nw { white-space: nowrap; }
+.was { margin-top: 0.35rem; font-size: 0.92rem; color: var(--ink-2); min-height: 1.3em; }
 
 /* 팀 방향 화면 */
 .team-head { flex: none; padding: 0.8rem 1.5rem 0.6rem; border-bottom: 1px solid var(--line); }
@@ -324,6 +332,8 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .comp p { font-size: 0.92rem; line-height: 1.4; margin-bottom: 0.2rem; }
 .comp b { margin-right: 0.35rem; }
 .comp span { white-space: nowrap; }
+.team-why { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.92rem; color: var(--ink-2); }
+.team-why b { display: block; color: var(--ink); font-size: 1rem; margin-bottom: 0.15rem; }
 .code-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
 .code-link:hover { color: var(--focus); }
 .team-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 0.3rem; }
