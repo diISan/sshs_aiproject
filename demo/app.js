@@ -480,15 +480,7 @@
     return teamCache.get(key);
   }
 
-  // 팀 화면 표 칸의 글자를 위치별로 모은다(처음 결과와 달라진 칸을 찾는 데 쓴다).
-  function teamCells() {
-    const m = new Map();
-    document.querySelectorAll("#view-team table").forEach((t, ti) =>
-      t.querySelectorAll("tbody tr").forEach((tr, ri) => tr.querySelectorAll("td").forEach((td, ci) => m.set(`${ti}|${ri}|${ci}`, td))));
-    return m;
-  }
-
-  // 팀 화면을 지금 입력에 맞춘다. 고친 입력이면 처음 설문으로 같은 방식으로 계산한 결과와 달라진 칸에 바뀐 값 표시를 한다.
+  // 팀 화면을 지금 입력에 맞춘다.
   let teamShown = null;
   function refreshTeam() {
     const key = JSON.stringify([state.source, state.answers, state.records]);
@@ -503,15 +495,7 @@
     note.textContent = "계산 중";
     requestAnimationFrame(() => setTimeout(() => {
       if (teamShown !== key) return;
-      renderTeam(teamView(liveTeam(original, originalRec, "survey"), true));
-      const before = new Map([...teamCells()].map(([k, td]) => [k, td.textContent]));
       renderTeam(teamView(liveTeam(state.answers, state.records, state.source), true));
-      teamCells().forEach((td, k) => {
-        if (before.get(k) === td.textContent) return;
-        td.classList.remove("is-changed");
-        void td.offsetWidth;
-        td.classList.add("is-changed");
-      });
       note.textContent = "수정 반영";
     }, 0));
   }
