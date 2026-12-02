@@ -12,6 +12,8 @@
   const GROW_MIN = 0.15;
   // 팀 유형 번호의 해석이며 scripts/sim/team_map.py 결과(docs/simulator.md)에서 옮겼다.
   const TEAM_TYPE = ["선구·장타 쪽", "적극·단타 쪽"];
+  // 팀 방향을 다시 계산할 때의 경기 수다. scenarios.py와 같되 브라우저에서 1초 안팎이 되도록 타순 탐색만 줄였다.
+  const TEAM_GAMES = { lineup: 4000, values: 4000, strategy: 20000, pitcher: 10000, passes: 2 };
 
   // 기록 입력 칸이다. 이닝은 12.1(12와 1/3)처럼 적는다.
   const REC_FIELDS = {
@@ -171,13 +173,18 @@
     return { sv, rec, final };
   }
 
-  // 문항 점수를 온도로 나눈 로짓의 소프트맥스로 유형 확률과 확률 순서를 낸다.
+  // 문항 점수를 온도로 나눈 로짓의 소프트맥스로 유형 확률을 낸다.
+  function probFromMean(group, mean) {
+    const set = pickSet(group, Object.keys(mean));
+    const x = set.items.map((i) => mean[i]);
+    return { set, prob: softmax(logits(set, x).map((v) => v / set.temperature)) };
+  }
+
+  // 부원 한 명의 유형 확률과 확률 순서를 낸다.
   function predict(code) {
     const m = member(code);
     const inp = inputs(code);
-    const set = pickSet(m.group, Object.keys(inp.final));
-    const x = set.items.map((i) => inp.final[i]);
-    const prob = softmax(logits(set, x).map((v) => v / set.temperature));
+    const { set, prob } = probFromMean(m.group, inp.final);
     const order = prob.map((p, k) => [p, k]).sort((a, b) => b[0] - a[0]);
     return { set, mean: inp.final, sv: inp.sv, rec: inp.rec, prob, order, top: order[0][1] };
   }
@@ -432,50 +439,128 @@
   // 팀 표의 부원 코드는 누르면 그 부원의 개인 결과로 가는 링크다.
   const codeLink = (code) => `<button type="button" class="code-link" data-goto="${code}">${code}</button>`;
 
-  // 팀 방향 화면은 예시 설문 전체로 미리 계산한 값이라 한 번만 그린다.
-  function renderTeam() {
-    const T = D.team;
+  // 팀 방향 값을 화면용으로 맞춘다. 예시 설문 그대로면 미리 계산한 값(유지율 포함)을, 고친 뒤면 화면에서 다시 계산한 값(유지율 없음)을 쓴다.
+  function teamView(T, live) {
+    if (!live) {
+      return {
+        live: false, typeIndex: T.team_type.index, typeProb: T.team_type.prob, profile: T.team_type.profile,
+        lineup: T.lineup, items: T.item_effect, top3: T.player_top3, strategy: T.strategy, pitchers: T.pitchers, focus: T.pitcher_focus,
+        keep: { team: T.team_type.keep, starters: T.keep_starters, small: T.keep_small_worse, items: T.keep_item_top2,
+          ace: T.keep_ace, best: T.keep_best_strategy, focus: T.keep_pitcher_focus, top4: T.keep_top4 },
+      };
+    }
+    const label = (i) => D.items[i].label;
+    return {
+      live: true, typeIndex: T.team_type.index, typeProb: T.team_type.prob, profile: T.team_type.profile,
+      lineup: T.lineup.map((r) => ({ slot: r.slot, code: r.code, type: typeName("hitter", r.typeIndex) })),
+      items: T.item_effect.map((r) => ({ item: r.item, label: label(r.item), runs: r.runs })),
+      top3: T.player_top3.map((r) => ({ code: r.code, label: label(r.item) })),
+      strategy: D.team.strategy.map((s) => ({ key: s.key, label: s.label, runs: T.strategy[s.key] })),
+      pitchers: T.pitchers.map((p) => ({ code: p.code, type: typeName("pitcher", p.type), ra9: p.ra9 })),
+      focus: label(T.pitcher_focus), keep: null,
+    };
+  }
+
+  // 지금 입력(설문, 기록, 판정 자료)으로 팀 방향을 시뮬레이터로 다시 계산한다(scripts/sim/scenarios.py evaluate를 옮긴 sim.js). 같은 입력은 다시 쓴다.
+  const teamCache = new Map();
+  function liveTeam(answers, records, source) {
+    const key = JSON.stringify([source, answers, records]);
+    if (!teamCache.has(key)) {
+      const saved = [state.answers, state.records, state.source];
+      [state.answers, state.records, state.source] = [answers, records, source];
+      const rows = { hitter: [], pitcher: [] };
+      D.roster.forEach((m) => {
+        const p = predict(m.code);
+        rows[m.group].push({ code: m.code, prob: p.prob, mean: p.mean, type: p.top });
+      });
+      [state.answers, state.records, state.source] = saved;
+      if (teamCache.size > 30) teamCache.clear();
+      teamCache.set(key, window.TEAM_SIM.evaluate(D.sim, rows.hitter, rows.pitcher, (g, mean) => probFromMean(g, mean).prob, TEAM_GAMES));
+    }
+    return teamCache.get(key);
+  }
+
+  // 팀 화면 표 칸의 글자를 위치별로 모은다(처음 결과와 달라진 칸을 찾는 데 쓴다).
+  function teamCells() {
+    const m = new Map();
+    document.querySelectorAll("#view-team table").forEach((t, ti) =>
+      t.querySelectorAll("tbody tr").forEach((tr, ri) => tr.querySelectorAll("td").forEach((td, ci) => m.set(`${ti}|${ri}|${ci}`, td))));
+    return m;
+  }
+
+  // 팀 화면을 지금 입력에 맞춘다. 고친 입력이면 처음 설문으로 같은 방식으로 계산한 결과와 달라진 칸에 바뀐 값 표시를 한다.
+  let teamShown = null;
+  function refreshTeam() {
+    const key = JSON.stringify([state.source, state.answers, state.records]);
+    if (key === teamShown) return;
+    teamShown = key;
+    const note = $("#team-note");
+    if (state.source === "survey" && !D.roster.some((m) => edited(m.code))) {
+      renderTeam(teamView(D.team, false));
+      note.textContent = "";
+      return;
+    }
+    note.textContent = "계산 중";
+    requestAnimationFrame(() => setTimeout(() => {
+      if (teamShown !== key) return;
+      renderTeam(teamView(liveTeam(original, originalRec, "survey"), true));
+      const before = new Map([...teamCells()].map(([k, td]) => [k, td.textContent]));
+      renderTeam(teamView(liveTeam(state.answers, state.records, state.source), true));
+      teamCells().forEach((td, k) => {
+        if (before.get(k) === td.textContent) return;
+        td.classList.remove("is-changed");
+        void td.offsetWidth;
+        td.classList.add("is-changed");
+      });
+      note.textContent = "수정 반영";
+    }, 0));
+  }
+
+  function renderTeam(V) {
+    const K = V.keep || {};
     // 반올림이 80% 기준을 넘어 보이게 하는 값은 내림한다.
     const P = (v) => (v < 0.8 ? Math.floor(v * 100) : pct(v)) + "%";
     const f2 = (v) => v.toFixed(2);
     const signed = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
-    const keep3 = T.player_top3.map((r) => pct(r.keep));
-    const small = T.strategy.find((s) => s.key === "small");
-    const power = T.strategy.find((s) => s.key === "power");
-    const base = T.strategy.find((s) => s.key === "standard");
+    const keep3 = V.live ? [] : V.top3.map((r) => pct(r.keep));
+    const small = V.strategy.find((s) => s.key === "small");
+    const power = V.strategy.find((s) => s.key === "power");
+    const base = V.strategy.find((s) => s.key === "standard");
     const rows = [
-      ["팀 유형", `${TEAM_TYPE[T.team_type.index]} (${f2(T.team_type.prob)})`, T.team_type.keep],
-      ["선발 타자", "추천 타순 9명", T.keep_starters],
-      ["작전 야구", `기본 대비 ${signed(small.runs - base.runs)}점`, T.keep_small_worse],
-      ["우선 훈련", T.item_effect.slice(0, 2).map((r) => r.label).join(", "), T.keep_item_top2],
-      ["1선발", T.pitchers[0].code, T.keep_ace],
-      ["기본 vs 강공", `기본 ${signed(base.runs - power.runs)}점`, T.keep_best_strategy],
-      ["투수 훈련", T.pitcher_focus, T.keep_pitcher_focus],
-      ["1~4번", T.lineup.slice(0, 4).map((r) => r.code).join(", "), T.keep_top4],
-      ["부원별 훈련", T.player_top3.map((r) => `${r.code} ${r.label}`).join(", "), null, `${Math.min(...keep3)}~${Math.max(...keep3)}%`],
+      ["팀 유형", `${TEAM_TYPE[V.typeIndex]} (${f2(V.typeProb)})`, K.team],
+      ["선발 타자", "추천 타순 9명", K.starters],
+      ["작전 야구", `기본 대비 ${signed(small.runs - base.runs)}점`, K.small],
+      ["우선 훈련", V.items.slice(0, 2).map((r) => r.label).join(", "), K.items],
+      ["1선발", V.pitchers[0].code, K.ace],
+      ["기본 vs 강공", `기본 ${signed(base.runs - power.runs)}점`, K.best],
+      ["투수 훈련", V.focus, K.focus],
+      ["1~4번", V.lineup.slice(0, 4).map((r) => r.code).join(", "), K.top4],
+      ["부원별 훈련", V.top3.map((r) => `${r.code} ${r.label}`).join(", "), null, keep3.length ? `${Math.min(...keep3)}~${Math.max(...keep3)}%` : null],
     ].map(([k, v, keep, text]) => ({ k, v, keep, text, dir: keep != null && keep >= 0.8 }));
-    $("#team-summary tbody").innerHTML = rows.map((r) =>
-      `<tr class="${r.dir ? "is-dir" : "is-ref"}"><td>${r.k}</td><td>${esc(r.v)}</td><td class="num keep">${r.text || P(r.keep)}</td><td>${r.dir ? "방향" : "참고"}</td></tr>`).join("");
+    // 다시 계산한 결과에는 잡음 설문 200개의 유지율이 없어 유지율과 판단을 비운다.
+    $("#team-summary tbody").innerHTML = rows.map((r) => V.live
+      ? `<tr><td>${r.k}</td><td>${esc(r.v)}</td><td class="num keep">–</td><td>–</td></tr>`
+      : `<tr class="${r.dir ? "is-dir" : "is-ref"}"><td>${r.k}</td><td>${esc(r.v)}</td><td class="num keep">${r.text || P(r.keep)}</td><td>${r.dir ? "방향" : "참고"}</td></tr>`).join("");
 
     // 부원 유형 확률의 평균 비율이며 팀 유형 판정의 입력이다.
-    const prof = T.team_type.profile;
+    const prof = V.profile;
     $("#team-comp").innerHTML = [["hitter", "h", "타자"], ["pitcher", "p", "투수"]].map(([g, key, lab]) =>
       `<table class="grid comp"><thead><tr><th scope="col">${lab}</th>${D.types[g].map((t) => `<th scope="col" class="num">${esc(t.name)}</th>`).join("")}</tr></thead>` +
       `<tbody><tr><td>비율</td>${D.types[g].map((t, k) => `<td class="num">${pct(prof[key + k])}%</td>`).join("")}</tr></tbody></table>`).join("");
 
-    const maxRun = Math.max(...T.item_effect.map((r) => r.runs));
-    $("#team-training tbody").innerHTML = T.item_effect.map((r, i) =>
+    const maxRun = Math.max(...V.items.map((r) => r.runs));
+    $("#team-training tbody").innerHTML = V.items.map((r, i) =>
       `<tr class="${i < 2 ? "is-top" : ""}"><td>${esc(r.label)}</td><td class="barcell"><span class="bar" style="--w:${(r.runs / maxRun).toFixed(3)}"></span></td>` +
       `<td class="num">+${f2(r.runs)}</td></tr>`).join("");
 
-    $("#team-lineup tbody").innerHTML = T.lineup.map((r) =>
+    $("#team-lineup tbody").innerHTML = V.lineup.map((r) =>
       `<tr><td class="num">${r.slot}</td><td>${codeLink(r.code)}</td><td>${esc(r.type)}</td></tr>`).join("");
 
-    $("#team-strategy tbody").innerHTML = T.strategy.map((s) =>
+    $("#team-strategy tbody").innerHTML = V.strategy.map((s) =>
       `<tr class="${s.key === "standard" ? "is-top" : ""}"><td>${esc(s.label)}</td><td class="num">${f2(s.runs)}</td>` +
       `<td class="num">${s.key === "standard" ? "–" : signed(s.runs - base.runs)}</td></tr>`).join("");
 
-    $("#team-pitchers tbody").innerHTML = T.pitchers.map((p, i) =>
+    $("#team-pitchers tbody").innerHTML = V.pitchers.map((p, i) =>
       `<tr class="${i === 0 ? "is-top" : ""}"><td class="num">${i + 1}</td><td>${codeLink(p.code)}</td><td>${esc(p.type)}</td><td class="num">${f2(p.ra9)}</td></tr>`).join("");
   }
 
@@ -488,6 +573,7 @@
       tab.tabIndex = v === view ? 0 : -1;
       $(`#view-${v}`).hidden = v !== view;
     });
+    if (view === "team") refreshTeam();
   }
 
   // 결과에서 바뀐 값을 찾기 위해 지금 보이는 값을 모은다.
@@ -686,5 +772,5 @@
   });
 
   renderPerson();
-  renderTeam();
+  refreshTeam();
 })();

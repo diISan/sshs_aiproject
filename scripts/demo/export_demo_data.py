@@ -281,6 +281,38 @@ def team_direction():
     }
 
 
+def sim_data():
+    """팀 방향을 화면에서 다시 계산하는 데 필요한 시뮬레이터 자료(scripts/sim/simulator.py, scenarios.py와 같은 값)를 모은다."""
+    sys.path.insert(0, str(ROOT / "scripts/sim"))
+    import simulator as sim
+    rules = sim.load_rules()
+    P, out = rules["P"], rules["outcomes"]
+    # 전이표는 칸(범주 × 주자 × 아웃)마다 확률이 0이 아닌 결과만 [결과 번호, 확률] 목록으로 담는다.
+    cells = [[[int(m), round(float(P[c, s, o, m]), 6)] for m in np.nonzero(P[c, s, o])[0]]
+             for c in range(P.shape[0]) for s in range(8) for o in range(3)]
+    t = sim.type_tables("KBO")
+    B_h, B_p = sim.load_item_correction()
+    node = joblib.load(ROOT / "results/team_map/team_map.joblib")["node"]
+    if node["space"] != "raw":
+        raise ValueError("팀 유형 지도가 원공간이 아니면 화면 계산을 다시 만들어야 한다: " + node["space"])
+    lv = sim.LEVELS["school"]
+    tri = float(t["P"][0, 4] / (t["P"][0, 3] + t["P"][0, 4]))
+    r6 = lambda a: np.round(np.asarray(a, dtype=float), 6).tolist()
+    return {
+        "n_pa": sim.N_PA, "cells": cells, "s2": out[:, 0].astype(int).tolist(), "d": out[:, 1].astype(int).tolist(),
+        "r": out[:, 2].astype(int).tolist(),
+        "level": {"mult": [lv["mult"].get(c, 1.0) for c in sim.CLASSES[:6]], "roe": lv["roe"], "sb_att": lv["sb_att"],
+                  "sb_succ": lv["sb_succ"], "bunt_succ": lv["bunt_succ"]},
+        "strategies": sim.STRATEGIES,
+        "H": r6(t["H"]), "H_sb_att": r6(t["H_sb_att"]), "H_sb_succ": r6(t["H_sb_succ"]), "P": r6(t["P"]),
+        "lg_sb_att": float(t["lg_sb_att"]), "lg_sb_succ": float(t["lg_sb_succ"]), "tri": tri,
+        "B_h": r6(B_h), "B_p": r6(B_p), "items_h": sim.ITEMS, "items_p": sim.P_ITEMS,
+        "train_h": ["s_contact", "s_eye", "s_power", "s_hit", "s_speed"], "train_p": ["s_stuff", "s_control", "s_stamina"],
+        "team_map": {"centers": r6(node["kmeans"].cluster_centers_), "tau": float(node["tau"])},
+        "seed": 7,
+    }
+
+
 def main():
     """두 데이터 파일을 써서 demo/data/에 저장한다."""
     OUT.mkdir(parents=True, exist_ok=True)
@@ -299,6 +331,7 @@ def main():
         "items": {k: {"label": v[0], "anchor": {"1": v[1], "3": v[2], "5": v[3]}, "better": v[4]} for k, v in ITEMS.items()},
         "pool": {g: {"items": widest[g], "rows": ideal_pool(g, widest[g])} for g in TYPES},
         "team": team_direction(),
+        "sim": sim_data(),
     }
     ref = {g: record_reference(g) for g in TYPES}
     data["record"] = {"ref": ref, "mult": SCHOOL_MULT}

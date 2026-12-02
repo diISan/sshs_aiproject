@@ -103,7 +103,7 @@
   <main id="view-team" role="tabpanel" aria-labelledby="tab-team" hidden>
     <div class="team">
       <section aria-labelledby="sum-title">
-        <h3 id="sum-title">결론</h3>
+        <h3 id="sum-title">결론 <span class="team-note" id="team-note" aria-live="polite"></span></h3>
         <table class="grid" id="team-summary">
           <thead><tr><th scope="col">항목</th><th scope="col">결론</th><th scope="col" class="num" title="응답을 ±1점씩 흔든 설문 200개에서 같은 결론이 나온 비율. 80% 이상이면 방향, 미만이면 참고">유지율</th><th scope="col">판단</th></tr></thead>
           <tbody></tbody>
@@ -140,6 +140,7 @@
 
   <script src="data/model_b.js"></script>
   <script src="data/demo_data.js"></script>
+  <script src="sim.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
