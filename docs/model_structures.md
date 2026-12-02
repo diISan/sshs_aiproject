@@ -2,7 +2,7 @@
 
 제출용 zip(`scripts/make_submission_zip.py`, main `5f0ba09`)에 들어 있는 모든 모델의 구조와, 그 구조를 택한 이유를 모았다. 채택한 모델과 비교용 모델을 같은 형식으로 적는다. 각 모델은 구조, 이 구조를 택한 이유, 결과 순서로 쓴다.
 
-이유는 결과 문서(`docs/model_a.md`, `model_b.md`, `simulator.md`, `role_model.md`, `final/model_evaluation.md`), 계획서 v2, 코드 주석에 적힌 것을 옮겼다. 문서에 이유가 적혀 있지 않은 세부(활성화 함수, 은닉층 크기 등)는 코드 구조에서 읽히는 근거만 적고 **※**로 표시했다.
+이유는 결과 문서(`docs/model_a.md`, `model_b.md`, `simulator.md`, `role_model.md`, `final/model_evaluation.md`), 계획서 v2, 코드 주석에 적힌 것을 옮겼다. 문서에 이유가 적혀 있지 않은 세부(활성화 함수, 은닉층 크기 등)는 코드 구조에서 읽히는 근거만 적고 ※로 표시했다.
 
 ## 한눈에 보기
 
